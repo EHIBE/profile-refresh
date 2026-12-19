@@ -6,11 +6,28 @@ if [ ! -f "$message_file" ]; then
     exit 1
 fi
 
+markers='co-authored-by:|generated with|claude code|noreply@anthropic\.com'
+
+offending=$(grep -v '^#' "$message_file" | grep -Ein "$markers" | head -n 1)
+
+if [ -n "$offending" ]; then
+    echo "Commit blocked: attribution marker on line ${offending%%:*}: ${offending#*:}" >&2
+    echo "Remove Co-Authored-By, Generated with, Claude Code and noreply@anthropic.com from the message." >&2
+    exit 1
+fi
+
 subject=$(grep -v '^#' "$message_file" | head -n 1)
 
 case "$subject" in
     Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
 esac
+
+extra=$(grep -v '^#' "$message_file" | sed '1d' | grep -n '[^[:space:]]' | head -n 1)
+
+if [ -n "$extra" ]; then
+    echo "Commit blocked: the message must be one line, found more on line $(( ${extra%%:*} + 1 )): ${extra#*:}" >&2
+    exit 1
+fi
 
 pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert): \[PRF-[0-9]+\] [^ ].*$'
 

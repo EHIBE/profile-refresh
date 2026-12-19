@@ -33,3 +33,10 @@ if ($controller_namespaces !== []) {
         ->toHaveSuffix('Controller')
         ->not->toHaveProtectedMethods();
 }
+
+if (FeatureClasses::namespacesWith('Enums') !== []) {
+    arch('enums folders hold only enums named Enum')
+        ->expect(FeatureClasses::namespacesWith('Enums'))
+        ->toBeEnums()
+        ->toHaveSuffix('Enum');
+}

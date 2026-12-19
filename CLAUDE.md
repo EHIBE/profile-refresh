@@ -53,9 +53,26 @@
 - Commit from PowerShell so the husky hooks find php. Confirm each commit with git log -1 --oneline.
 - Stage only files the commit covers with explicit paths. Never git add -A or git add . Never stage ignored files or docs/prompts/. A hook failure means fix and recommit, never bypass.
 
-- Hooks: .husky/pre-commit blocks partially staged files, runs npm run pre-commit and re-stages only the files that were staged. .husky/commit-msg enforces the format and rejects attribution markers and multi-line messages. .husky/pre-push runs .husky/check-commit-range over the pushed commits, then composer ci:check. CI runs the same range check, skipping dependabot.
+- Hooks: .husky/pre-commit blocks partially staged files, runs npm run pre-commit and re-stages only the files that were staged. .husky/commit-msg enforces the format and rejects attribution markers and multi-line messages. .husky/pre-push runs .husky/check-commit-range over the pushed commits, then npm run ci:check (npm finds composer.bat on Windows). CI runs the same range check, skipping dependabot.
 - Run npm run prepare once after cloning, because .npmrc ignores install scripts.
 - git mv stages the rename at once, so the next commit takes it. Move files with mv and stage explicit paths.
+
+=== .ai/project-state rules ===
+
+# Project State
+
+## State
+
+- PRF-0 done: Laravel 13 on PHP 8.5 hardened into a vertical-slice modular monolith. Features: Accounts (User model), Home (welcome page). Shared kernel: Clock, problem+json errors, ActorData, RequiresAbility, route groups, rate limiters, request ids, security headers with a CSP nonce, SnakeCaseVariableRule. Gates: Architecture and AccessMatrix suites, PHPStan max, Rector, Pint, Prettier, husky commit-msg, pre-commit and pre-push hooks, CI workflow.
+
+## Pending Queue
+
+- None queued. The next ticket comes from FEATURE DETAILS.
+
+## Known Bugs
+
+- Windows: pest-plugin-browser closes the Playwright server's stdin, so the server exits at start and the Browser suite fails locally. Run it in CI or WSL.
+- Boost drops pest-plugin-agent from boost.json skills because the package ships no Boost skill.
 
 === .ai/testing rules ===
 

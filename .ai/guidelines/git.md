@@ -9,6 +9,6 @@
 - Commit from PowerShell so the husky hooks find php. Confirm each commit with git log -1 --oneline.
 - Stage only files the commit covers with explicit paths. Never git add -A or git add . Never stage ignored files or docs/prompts/. A hook failure means fix and recommit, never bypass.
 
-- Hooks: .husky/pre-commit blocks partially staged files, runs npm run pre-commit and re-stages only the files that were staged. .husky/commit-msg enforces the format and rejects attribution markers and multi-line messages. .husky/pre-push runs .husky/check-commit-range over the pushed commits, then composer ci:check. CI runs the same range check, skipping dependabot.
+- Hooks: .husky/pre-commit blocks partially staged files, runs npm run pre-commit and re-stages only the files that were staged. .husky/commit-msg enforces the format and rejects attribution markers and multi-line messages. .husky/pre-push runs .husky/check-commit-range over the pushed commits, then npm run ci:check (npm finds composer.bat on Windows). CI runs the same range check, skipping dependabot.
 - Run npm run prepare once after cloning, because .npmrc ignores install scripts.
 - git mv stages the rename at once, so the next commit takes it. Move files with mv and stage explicit paths.

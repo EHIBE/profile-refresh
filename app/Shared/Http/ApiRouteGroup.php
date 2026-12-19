@@ -12,6 +12,10 @@ final class ApiRouteGroup
 
     public static function register(string $routes_file): void
     {
+        if (app()->routesAreCached()) {
+            return;
+        }
+
         Route::prefix(self::PREFIX)
             ->middleware(['api', 'throttle:'.RateLimiters::API])
             ->group($routes_file);

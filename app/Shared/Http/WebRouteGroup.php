@@ -10,6 +10,10 @@ final class WebRouteGroup
 {
     public static function register(string $routes_file): void
     {
+        if (app()->routesAreCached()) {
+            return;
+        }
+
         Route::middleware('web')->group($routes_file);
     }
 }

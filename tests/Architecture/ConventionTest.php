@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Eloquent\Model;
+use Tests\Architecture\FeatureClasses;
+
+it('finds feature namespaces that hold a folder', function (): void {
+    expect(FeatureClasses::namespacesWith('Http/Controllers'))->toContain('App\\Features\\Home\\Http\\Controllers')
+        ->and(FeatureClasses::namespacesWith('Models'))->toBe(['App\\Features\\Accounts\\Models'])
+        ->and(FeatureClasses::namespacesWith('Missing'))->toBe([]);
+});
+
+if (FeatureClasses::namespacesWith('Models') !== []) {
+    arch('models extend the Eloquent model')
+        ->expect(FeatureClasses::namespacesWith('Models'))
+        ->classes()
+        ->toExtend(Model::class);
+}

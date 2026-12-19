@@ -20,6 +20,19 @@ final class FeatureClasses
     }
 
     /**
+     * @return list<string>
+     */
+    public static function namespacesWith(string $folder): array
+    {
+        $folders = glob(dirname(__DIR__, 2).'/app/Features/*/'.$folder, GLOB_ONLYDIR);
+
+        return array_map(
+            fn (string $path): string => 'App\\Features\\'.basename(dirname($path, substr_count($folder, '/') + 1)).'\\'.str_replace('/', '\\', $folder),
+            $folders === false ? [] : $folders,
+        );
+    }
+
+    /**
      * @return list<class-string>
      */
     public static function actions(): array

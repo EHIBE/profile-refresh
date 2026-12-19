@@ -40,3 +40,12 @@ if (FeatureClasses::namespacesWith('Enums') !== []) {
         ->toBeEnums()
         ->toHaveSuffix('Enum');
 }
+
+if (FeatureClasses::namespacesWith('Actions') !== []) {
+    arch('actions hold only injected dependencies and document their methods')
+        ->expect(FeatureClasses::namespacesWith('Actions'))
+        ->toOnlyHaveConstructorDependencies()
+        ->toHaveMethodsDocumented()
+        ->toHaveSuffix('Action')
+        ->ignoring(FeatureClasses::namespacesWith('Actions/Engines'));
+}

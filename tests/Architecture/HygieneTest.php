@@ -25,31 +25,36 @@ arch('application code has no suspicious characters')
     ->expect('App')
     ->not->toHaveSuspiciousCharacters();
 
-arch('pure engines use no database, clock, framework helpers or randomness')
-    ->expect('App\\Features\\*\\Actions\\Engines')
-    ->not->toUse([
-        'Illuminate\\Support\\Facades',
-        'Illuminate\\Database',
-        Str::class,
-        Illuminate\Support\Carbon::class,
-        Carbon\Carbon::class,
-        CarbonImmutable::class,
-        Clock::class,
-        'now',
-        'today',
-        'time',
-        'microtime',
-        'hrtime',
-        'date',
-        'rand',
-        'mt_rand',
-        'random_int',
-        'random_bytes',
-        'shuffle',
-        'array_rand',
-        'str_shuffle',
-        'uniqid',
-        'app',
-        'resolve',
-        'config',
-    ]);
+$engines_folders = glob(dirname(__DIR__, 2).'/app/Features/*/Actions/Engines', GLOB_ONLYDIR);
+
+foreach ($engines_folders === false ? [] : $engines_folders as $engines_folder) {
+    $feature = basename(dirname($engines_folder, 2));
+    arch("{$feature} engines use no database, clock, framework helpers or randomness")
+        ->expect('App\\Features\\'.$feature.'\\Actions\\Engines')
+        ->not->toUse([
+            'Illuminate\\Support\\Facades',
+            'Illuminate\\Database',
+            Str::class,
+            Illuminate\Support\Carbon::class,
+            Carbon\Carbon::class,
+            CarbonImmutable::class,
+            Clock::class,
+            'now',
+            'today',
+            'time',
+            'microtime',
+            'hrtime',
+            'date',
+            'rand',
+            'mt_rand',
+            'random_int',
+            'random_bytes',
+            'shuffle',
+            'array_rand',
+            'str_shuffle',
+            'uniqid',
+            'app',
+            'resolve',
+            'config',
+        ]);
+}

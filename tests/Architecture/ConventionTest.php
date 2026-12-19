@@ -23,3 +23,13 @@ arch('feature providers are service providers named FeatureProvider')
     ->expect(FeatureClasses::namespacesWith('Providers'))
     ->toExtend(ServiceProvider::class)
     ->toHaveSuffix('FeatureProvider');
+
+$controller_namespaces = [...FeatureClasses::namespacesWith('Http/Controllers'), ...FeatureClasses::namespacesWith('Api/Controllers')];
+
+if ($controller_namespaces !== []) {
+    arch('web and api controllers are invokable and named Controller')
+        ->expect($controller_namespaces)
+        ->toBeInvokable()
+        ->toHaveSuffix('Controller')
+        ->not->toHaveProtectedMethods();
+}

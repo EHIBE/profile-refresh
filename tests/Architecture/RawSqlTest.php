@@ -62,9 +62,9 @@ it('recognises a MySQL reserved word used as an alias in raw SQL and accepts a s
     $bad = "->selectRaw('count(case when reserved_at is null then 1 end) as delayed, min(id) as oldest')";
     $good = "->selectRaw('count(case when reserved_at is null then 1 end) as delayed_jobs, min(id) as oldest')";
 
-    expect(rawSqlReservedAliases($bad))->toBe(['line 1 uses the reserved word "delayed"']);
-    expect(rawSqlReservedAliases($good))->toBe([]);
-    expect(rawSqlReservedAliases("use App\\Foo as Group;\n"))->toBe([]);
+    expect(rawSqlReservedAliases($bad))->toBe(['line 1 uses the reserved word "delayed"'])
+        ->and(rawSqlReservedAliases($good))->toBeEmpty()
+        ->and(rawSqlReservedAliases("use App\\Foo as Group;\n"))->toBeEmpty();
 });
 
 it('uses no MySQL reserved word as an alias in raw SQL, which SQLite accepts and MySQL refuses', function (): void {
@@ -85,5 +85,5 @@ it('uses no MySQL reserved word as an alias in raw SQL, which SQLite accepts and
         }
     }
 
-    expect($offences)->toBe([]);
+    expect($offences)->toBeEmpty();
 });

@@ -9,7 +9,7 @@ use Tests\Architecture\FeatureClasses;
 it('finds feature namespaces that hold a folder', function (): void {
     expect(FeatureClasses::namespacesWith('Http/Controllers'))->toContain('App\\Features\\Home\\Http\\Controllers')
         ->and(FeatureClasses::namespacesWith('Models'))->toBe(['App\\Features\\Accounts\\Models'])
-        ->and(FeatureClasses::namespacesWith('Missing'))->toBe([]);
+        ->and(FeatureClasses::namespacesWith('Missing'))->toBeEmpty();
 });
 
 if (FeatureClasses::namespacesWith('Models') !== []) {

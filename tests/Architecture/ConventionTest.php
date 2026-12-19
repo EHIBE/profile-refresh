@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\ServiceProvider;
 use Tests\Architecture\FeatureClasses;
 
 it('finds feature namespaces that hold a folder', function (): void {
@@ -17,3 +18,8 @@ if (FeatureClasses::namespacesWith('Models') !== []) {
         ->classes()
         ->toExtend(Model::class);
 }
+
+arch('feature providers are service providers named FeatureProvider')
+    ->expect(FeatureClasses::namespacesWith('Providers'))
+    ->toExtend(ServiceProvider::class)
+    ->toHaveSuffix('FeatureProvider');

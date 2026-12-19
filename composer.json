@@ -57,9 +57,43 @@
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
         ],
+        "lint": [
+            "pint --parallel"
+        ],
+        "lint:check": [
+            "pint --parallel --test"
+        ],
+        "rector": [
+            "rector"
+        ],
+        "refactor:check": [
+            "rector process --dry-run --no-progress-bar"
+        ],
+        "types:check": [
+            "phpstan analyse --memory-limit=1G --no-progress"
+        ],
+        "fix": [
+            "@rector",
+            "@lint",
+            "npm run format"
+        ],
+        "check": [
+            "@refactor:check",
+            "@lint:check",
+            "@types:check",
+            "npm run format:check"
+        ],
         "test": [
-            "@php artisan config:clear --ansi @no_additional_args",
-            "@php artisan test"
+            "@php artisan config:clear --ansi",
+            "@php artisan route:clear --ansi",
+            "@php artisan event:clear --ansi",
+            "@php artisan test --parallel"
+        ],
+        "ci:check": [
+            "Composer\\Config::disableProcessTimeout",
+            "@check",
+            "npm run build",
+            "@test"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

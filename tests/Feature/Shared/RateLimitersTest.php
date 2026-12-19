@@ -2,18 +2,29 @@
 
 declare(strict_types=1);
 
-use App\Shared\Http\RateLimiters;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Models\User;
+use App\Shared\Http\ApiRouteGroup;
+use Illuminate\Support\Facades\Route;
 
-it('reads the api limit from config and keys guests by ip', function (): void {
-    config(['rate_limits.api_per_minute' => 7]);
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\getJson;
 
-    $limiter = RateLimiter::limiter(RateLimiters::API);
-    $limit = $limiter === null ? null : $limiter(Request::create('/api/v1/x', server: ['REMOTE_ADDR' => '203.0.113.9']));
+beforeEach(function (): void {
+    config(['rate_limits.api_per_minute' => 1]);
+    ApiRouteGroup::register(base_path('tests/Fixtures/routes.php'));
+    Route::getRoutes()->refreshNameLookups();
+});
 
-    expect($limit)->toBeInstanceOf(Limit::class)
-        ->and($limit?->maxAttempts)->toBe(7)
-        ->and($limit?->key)->toBe('ip:203.0.113.9');
+it('reads the api limit from config', function (): void {
+    getJson('/api/v1/route-group-fixture')->assertOk()->assertHeader('X-RateLimit-Limit', '1');
+    getJson('/api/v1/route-group-fixture')->assertTooManyRequests();
+});
+
+it('gives each signed in user a separate budget', function (): void {
+    actingAs(User::factory()->createOne());
+    getJson('/api/v1/route-group-fixture')->assertOk();
+    getJson('/api/v1/route-group-fixture')->assertTooManyRequests();
+
+    actingAs(User::factory()->createOne());
+    getJson('/api/v1/route-group-fixture')->assertOk();
 });

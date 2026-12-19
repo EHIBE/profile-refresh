@@ -23,7 +23,7 @@ it('registers feature api routes under api v1 with the api limiter', function ()
 });
 
 it('refuses requests over the limit with a logged problem response', function (): void {
-    Log::spy();
+    $log = Log::spy();
 
     getJson('/api/v1/route-group-fixture')->assertOk();
     getJson('/api/v1/route-group-fixture')->assertOk();
@@ -34,7 +34,7 @@ it('refuses requests over the limit with a logged problem response', function ()
         ->assertHeader('Retry-After')
         ->assertJsonPath('type', 'http://localhost/problems/rate_limited');
 
-    Log::shouldHaveReceived('warning')->once()->withArgs(
+    $log->shouldHaveReceived('warning')->once()->withArgs(
         fn (string $message, array $context): bool => $message === 'Rate limit exceeded.'
             && $context['limiter'] === RateLimiters::API
             && $context['route'] === 'fixture.route.show',

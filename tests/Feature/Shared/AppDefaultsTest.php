@@ -5,12 +5,11 @@ declare(strict_types=1);
 use App\Providers\AppServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
-
-use function Pest\Laravel\artisan;
 
 function bootAppIn(string $environment): void
 {
@@ -23,7 +22,7 @@ afterEach(function (): void {
 });
 
 it('creates immutable dates', function (): void {
-    expect(Date::now())->toBeInstanceOf(CarbonImmutable::class);
+    expect(Date::now()::class)->toBe(CarbonImmutable::class);
 });
 
 it('keeps models strict outside production', function (): void {
@@ -41,7 +40,7 @@ it('relaxes strict models in production', function (): void {
 it('refuses destructive database commands in production', function (): void {
     bootAppIn('production');
 
-    artisan('db:wipe', ['--force' => true])->assertFailed();
+    expect(Artisan::call('db:wipe', ['--force' => true]))->toBe(1);
 });
 
 it('rejects weak passwords', function (string $password): void {

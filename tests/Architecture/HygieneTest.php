@@ -9,3 +9,11 @@ arch('no debugging helpers are left in the application')
 arch('environment values are only read inside config files')
     ->expect('env')
     ->not->toBeUsedIn(['App', 'Database', 'Tests']);
+
+arch('application code declares strict types')
+    ->expect('App')
+    ->toUseStrictTypes();
+
+arch('application code compares strictly')
+    ->expect('App')
+    ->toUseStrictEquality();

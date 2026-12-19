@@ -31,3 +31,7 @@ it('names every job with the Job suffix and queues it', function (): void {
 it('keeps every data transfer object final and readonly', function (): void {
     expect(ClassRules::dataTransferObjects())->toBe([]);
 });
+
+it('keeps every concrete application class final', function (): void {
+    expect(ClassRules::finalClasses())->toBe([]);
+});

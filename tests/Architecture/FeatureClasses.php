@@ -57,6 +57,14 @@ final class FeatureClasses
     /**
      * @return list<class-string>
      */
+    public static function everyAppClass(): array
+    {
+        return self::scan(dirname(__DIR__, 2).'/app', 'App', '#^#');
+    }
+
+    /**
+     * @return list<class-string>
+     */
     private static function scan(string $root, string $namespace, string $pattern): array
     {
         if (! is_dir($root)) {

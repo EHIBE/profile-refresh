@@ -164,6 +164,28 @@ final class ClassRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function finalClasses(): array
+    {
+        $violations = [];
+
+        foreach (FeatureClasses::everyAppClass() as $class) {
+            $reflection = new ReflectionClass($class);
+
+            if ($reflection->isInterface() || $reflection->isEnum() || $reflection->isTrait() || $reflection->isAbstract()) {
+                continue;
+            }
+
+            if (! $reflection->isFinal()) {
+                $violations[] = "{$class} must be final";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @param  ReflectionClass<object>  $reflection
      * @return list<string>
      */

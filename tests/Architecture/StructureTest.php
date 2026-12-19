@@ -11,3 +11,7 @@ it('keeps every action final readonly, named Action, with one public execute met
 it('keeps every pure engine final readonly with one public execute method', function (): void {
     expect(ClassRules::engines())->toBe([]);
 });
+
+it('keeps every web and api controller final and invokable', function (): void {
+    expect(ClassRules::controllers())->toBe([]);
+});

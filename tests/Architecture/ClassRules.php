@@ -64,6 +64,28 @@ final class ClassRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function controllers(): array
+    {
+        $violations = [];
+
+        foreach ([...FeatureClasses::in('Http/Controllers'), ...FeatureClasses::in('Api/Controllers')] as $class) {
+            $reflection = new ReflectionClass($class);
+
+            if (! $reflection->isFinal()) {
+                $violations[] = "{$class} must be final";
+            }
+
+            if (self::publicMethodNames($reflection) !== ['__invoke']) {
+                $violations[] = "{$class} must be invokable and expose no other public method";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @param  ReflectionClass<object>  $reflection
      * @return list<string>
      */

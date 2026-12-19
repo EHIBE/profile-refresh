@@ -11,9 +11,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    private const int PASSWORD_MIN_LENGTH = 12;
+
     public function register(): void
     {
         $this->app->singleton(Clock::class, SystemClock::class);
@@ -24,5 +27,13 @@ final class AppServiceProvider extends ServiceProvider
         Date::use(CarbonImmutable::class);
         Model::shouldBeStrict(! $this->app->isProduction());
         DB::prohibitDestructiveCommands($this->app->isProduction());
+        Password::defaults(fn (): Password => $this->passwordRule());
+    }
+
+    private function passwordRule(): Password
+    {
+        $rule = Password::min(self::PASSWORD_MIN_LENGTH)->mixedCase()->numbers()->symbols();
+
+        return $this->app->isProduction() ? $rule->uncompromised() : $rule;
     }
 }

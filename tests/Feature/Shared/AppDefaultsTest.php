@@ -6,6 +6,8 @@ use App\Providers\AppServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 use function Pest\Laravel\artisan;
 
@@ -39,4 +41,23 @@ it('refuses destructive database commands in production', function (): void {
     bootAppIn('production');
 
     artisan('db:wipe', ['--force' => true])->assertFailed();
+});
+
+it('rejects weak passwords', function (string $password): void {
+    expect(Validator::make(['password' => $password], ['password' => Password::defaults()])->fails())->toBeTrue();
+})->with([
+    'too short' => ['Ab1!short'],
+    'no uppercase' => ['lowercase-only-1!'],
+    'no number' => ['NoNumbersHere!!'],
+    'no symbol' => ['NoSymbols12345'],
+]);
+
+it('accepts a strong password', function (): void {
+    expect(Validator::make(['password' => 'Correct-Horse-42'], ['password' => Password::defaults()])->passes())->toBeTrue();
+});
+
+it('checks passwords against breach data in production', function (): void {
+    bootAppIn('production');
+
+    expect(Password::defaults()->appliedRules()['uncompromised'])->toBeTrue();
 });

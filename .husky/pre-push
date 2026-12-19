@@ -13,4 +13,4 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     sh "$(dirname "$0")/check-commit-range" "$range" || exit 1
 done
 
-composer ci:check
+npm run ci:check

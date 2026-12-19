@@ -6,6 +6,7 @@ use App\Providers\AppServiceProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
@@ -54,6 +55,19 @@ it('rejects weak passwords', function (string $password): void {
 
 it('accepts a strong password', function (): void {
     expect(Validator::make(['password' => 'Correct-Horse-42'], ['password' => Password::defaults()])->passes())->toBeTrue();
+});
+
+it('forces https links when the app url is https', function (): void {
+    config(['app.url' => 'https://profile.example.com']);
+    bootAppIn('testing');
+
+    expect(url('/home'))->toStartWith('https://');
+
+    URL::forceScheme(null);
+});
+
+it('keeps the request scheme when the app url is http', function (): void {
+    expect(url('/home'))->toStartWith('http://');
 });
 
 it('checks passwords against breach data in production', function (): void {

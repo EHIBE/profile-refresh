@@ -7,9 +7,11 @@ namespace App\Providers;
 use App\Shared\Core\Clock;
 use App\Shared\Core\SystemClock;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -28,6 +30,10 @@ final class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
         DB::prohibitDestructiveCommands($this->app->isProduction());
         Password::defaults(fn (): Password => $this->passwordRule());
+
+        if (str_starts_with($this->app->make(Repository::class)->string('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 
     private function passwordRule(): Password

@@ -13,14 +13,14 @@ use function Pest\Laravel\getJson;
 
 beforeEach(function (): void {
     Route::middleware('api')->prefix('api/v1/problems-test')->group(function (): void {
-        Route::get('forbidden', fn () => throw ForbiddenException::denied());
-        Route::get('missing', fn () => throw NotFoundException::for('profile'));
-        Route::get('invalid', fn () => throw ValidationException::withMessages(['name' => 'The name field is required.']));
-        Route::get('throttled', fn () => throw new ThrottleRequestsException(headers: ['Retry-After' => 30]));
-        Route::get('broken', fn () => throw new RuntimeException('secret database password leaked'));
+        Route::get('forbidden', fn (): never => throw ForbiddenException::denied());
+        Route::get('missing', fn (): never => throw NotFoundException::for('profile'));
+        Route::get('invalid', fn (): never => throw ValidationException::withMessages(['name' => 'The name field is required.']));
+        Route::get('throttled', fn (): never => throw new ThrottleRequestsException(headers: ['Retry-After' => 30]));
+        Route::get('broken', fn (): never => throw new RuntimeException('secret database password leaked'));
     });
 
-    Route::middleware('web')->get('problems-test/broken', fn () => throw ForbiddenException::denied());
+    Route::middleware('web')->get('problems-test/broken', fn (): never => throw ForbiddenException::denied());
 });
 
 it('renders a problem exception as problem json', function (): void {

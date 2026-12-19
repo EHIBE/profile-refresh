@@ -24,7 +24,7 @@ it('ignores a request id sent by the client', function (): void {
 });
 
 it('puts the request id in problem responses', function (): void {
-    Route::middleware('api')->get('api/v1/request-id-test', fn () => throw ForbiddenException::denied());
+    Route::middleware('api')->get('api/v1/request-id-test', fn (): never => throw ForbiddenException::denied());
 
     $response = getJson('/api/v1/request-id-test');
 

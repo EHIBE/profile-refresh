@@ -10,17 +10,17 @@ use Tests\AccessMatrix\ProtectedSurface;
 it('lists every action ability in the access matrix', function (): void {
     $required = ProtectedSurface::abilities(base_path('app/Features'), 'App\\Features');
 
-    expect(ProtectedSurface::missing($required, AccessMatrix::abilities()))->toBe([]);
+    expect(ProtectedSurface::missing($required, AccessMatrix::abilities()))->toBeEmpty();
 });
 
 it('lists every authenticated route in the access matrix', function (): void {
-    expect(ProtectedSurface::missing(ProtectedSurface::authenticatedRouteNames(), AccessMatrix::routes()))->toBe([]);
+    expect(ProtectedSurface::missing(ProtectedSurface::authenticatedRouteNames(), AccessMatrix::routes()))->toBeEmpty();
 });
 
 it('only allows actors the matrix knows about', function (): void {
     $allowed_actors = array_merge([], ...array_map(fn (MatrixRow $row): array => $row->allowed, AccessMatrix::rows()));
 
-    expect(array_values(array_diff($allowed_actors, AccessMatrix::ACTORS)))->toBe([]);
+    expect(array_values(array_diff($allowed_actors, AccessMatrix::ACTORS)))->toBeEmpty();
 });
 
 it('finds an action ability that is missing from the matrix', function (): void {

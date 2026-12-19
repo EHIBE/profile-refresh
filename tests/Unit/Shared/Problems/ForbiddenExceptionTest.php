@@ -11,6 +11,6 @@ it('describes a denied action as a 403 problem without extra detail', function (
     expect($exception->problemType())->toBe(ProblemType::Forbidden)
         ->and($exception->getStatusCode())->toBe(403)
         ->and($exception->getMessage())->toBe('This action is not allowed.')
-        ->and($exception->problemExtensions())->toBe([])
-        ->and($exception->getHeaders())->toBe([]);
+        ->and($exception->problemExtensions())->toBeEmpty()
+        ->and($exception->getHeaders())->toBeEmpty();
 });

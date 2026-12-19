@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Features\Accounts\Models\User;
 use App\Providers\AppServiceProvider;
 use Carbon\CarbonImmutable;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
@@ -77,5 +79,12 @@ it('checks passwords against breach data in production', function (): void {
 });
 
 it('finds model factories by class name in database factories', function (): void {
-    expect(Factory::resolveFactoryName('App\\Features\\Accounts\\Models\\User'))->toBe('Database\\Factories\\UserFactory');
+    expect(Factory::resolveFactoryName(User::class))->toBe(UserFactory::class);
+});
+
+it('fails loudly when a model has no factory', function (): void {
+    $model = new class extends Model {};
+
+    expect(fn (): string => Factory::resolveFactoryName($model::class))
+        ->toThrow(LogicException::class, 'No factory exists for');
 });

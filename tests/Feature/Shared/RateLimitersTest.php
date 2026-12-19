@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
+use App\Features\Accounts\Models\User;
 use App\Shared\Http\ApiRouteGroup;
 use Illuminate\Support\Facades\Route;
 

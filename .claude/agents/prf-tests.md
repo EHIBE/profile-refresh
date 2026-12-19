@@ -7,7 +7,6 @@ tools: Read, Edit, Write, Grep, Glob, PowerShell
 skills:
     - testing-best-practices
     - prf-quality-gate
-    - pest-plugin-agent
 maxTurns: 40
 ---
 
@@ -32,7 +31,7 @@ The code under test and the behaviour to prove, with the ticket id.
 1. Place each test: `app/Features/<Feature>/Tests/Feature/{Actions,Http,Api,Listeners,Queries,Policies}`, `Tests/Unit` for engines and pure support, `tests/{Architecture,AccessMatrix,Feature,Unit,Browser}` for cross-feature checks.
 2. Write `it('<behaviour>')` with `function (): void`, `beforeEach` for setup, factories with states, named datasets, typed `Pest\Laravel` functions, `FrozenClock` for time, `QueryCounter` for growing reads, `Thrown` for typed exceptions.
 3. Cover the happy path, edge cases, invalid input, unauthorized access, abuse cases, failure and rollback, and idempotent re-runs.
-4. Use `vendor/bin/pest --agent` for one-off behaviour checks. Run the narrowest test, then the `prf-quality-gate` steps the change touches.
+4. Run the narrowest test, then the `prf-quality-gate` steps the change touches.
 
 ## Report
 

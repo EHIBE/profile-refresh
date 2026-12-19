@@ -30,3 +30,11 @@ parameters:
             paths:
                 - app/*
                 - tests/*
+        -
+            identifier: method.notFound
+            paths:
+                - tests/Architecture/ConventionTest.php
+        -
+            identifier: argument.type
+            paths:
+                - tests/Support/Expectations.php

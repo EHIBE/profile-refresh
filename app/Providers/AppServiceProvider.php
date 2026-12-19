@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Shared\Core\Clock;
 use App\Shared\Core\SystemClock;
+use App\Shared\Http\RateLimiters;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,8 @@ final class AppServiceProvider extends ServiceProvider
         if (str_starts_with($this->app->make(Repository::class)->string('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        $this->app->make(RateLimiters::class)->register();
     }
 
     private function passwordRule(): Password

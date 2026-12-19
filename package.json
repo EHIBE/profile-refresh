@@ -3,8 +3,12 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "prepare": "husky",
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "format": "prettier --write resources/js resources/css",
+        "format:check": "prettier --check resources/js resources/css",
+        "pre-commit": "composer rector && php artisan ide-helper:generate && php artisan ide-helper:models -RW && composer lint && npm run format"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

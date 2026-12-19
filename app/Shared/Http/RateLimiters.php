@@ -23,12 +23,12 @@ final readonly class RateLimiters
             self::API,
             fn (Request $request): Limit => Limit::perMinute($this->config->integer('rate_limits.api_per_minute'))
                 ->by($this->actorKey($request))
-                ->response(fn (Request $request, array $headers) => $this->refuse(self::API, $request, $headers)),
+                ->response(fn (Request $request, array $headers): never => $this->refuse(self::API, $request, $headers)),
         );
     }
 
     /**
-     * @param  array<string, string|int>  $headers
+     * @param  array<array-key, mixed>  $headers
      */
     private function refuse(string $limiter, Request $request, array $headers): never
     {

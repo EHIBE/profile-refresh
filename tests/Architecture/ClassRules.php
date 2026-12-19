@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Architecture;
 
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -102,6 +103,22 @@ final class ClassRules
 
             if (! $reflection->implementsInterface(ShouldDispatchAfterCommit::class)) {
                 $violations[] = "{$class} must implement ShouldDispatchAfterCommit";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function listeners(): array
+    {
+        $violations = [];
+
+        foreach (FeatureClasses::in('Listeners') as $class) {
+            if (! new ReflectionClass($class)->implementsInterface(ShouldQueue::class)) {
+                $violations[] = "{$class} must implement ShouldQueue";
             }
         }
 

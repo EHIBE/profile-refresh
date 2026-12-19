@@ -19,3 +19,7 @@ it('keeps every web and api controller final and invokable', function (): void {
 it('dispatches every domain event after commit', function (): void {
     expect(ClassRules::events())->toBe([]);
 });
+
+it('queues every listener', function (): void {
+    expect(ClassRules::listeners())->toBe([]);
+});

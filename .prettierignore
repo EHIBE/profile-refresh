@@ -1,0 +1,5 @@
+**/*.md
+**/*.json
+storage/
+public/build/
+vendor/

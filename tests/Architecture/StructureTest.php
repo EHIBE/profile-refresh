@@ -23,3 +23,7 @@ it('dispatches every domain event after commit', function (): void {
 it('queues every listener', function (): void {
     expect(ClassRules::listeners())->toBe([]);
 });
+
+it('names every job with the Job suffix and queues it', function (): void {
+    expect(ClassRules::jobs())->toBe([]);
+});

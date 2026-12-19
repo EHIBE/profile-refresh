@@ -126,6 +126,26 @@ final class ClassRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function jobs(): array
+    {
+        $violations = [];
+
+        foreach (FeatureClasses::in('Jobs') as $class) {
+            if (! str_ends_with($class, 'Job')) {
+                $violations[] = "{$class} must end in Job";
+            }
+
+            if (! new ReflectionClass($class)->implementsInterface(ShouldQueue::class)) {
+                $violations[] = "{$class} must implement ShouldQueue";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @param  ReflectionClass<object>  $reflection
      * @return list<string>
      */

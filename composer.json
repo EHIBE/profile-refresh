@@ -25,6 +25,7 @@
         "pestphp/pest": "^5.4",
         "pestphp/pest-plugin-agent": "^5.0",
         "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-rector": "^5.1",
         "phpstan/phpstan-strict-rules": "^2.1",
         "rector/rector": "^2.9"
     },

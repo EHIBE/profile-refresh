@@ -24,15 +24,16 @@ beforeEach(function (): void {
 });
 
 it('renders a problem exception as problem json', function (): void {
-    getJson('/api/v1/problems-test/forbidden')
-        ->assertStatus(403)
+    $response = getJson('/api/v1/problems-test/forbidden');
+
+    $response->assertStatus(403)
         ->assertHeader('Content-Type', 'application/problem+json')
         ->assertExactJson([
             'type' => 'http://localhost/problems/forbidden',
             'title' => 'Forbidden',
             'status' => 403,
             'detail' => 'This action is not allowed.',
-            'request_id' => null,
+            'request_id' => $response->headers->get('X-Request-Id'),
         ]);
 });
 

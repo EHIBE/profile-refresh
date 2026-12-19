@@ -11,6 +11,8 @@ use ReflectionMethod;
 
 final class ClassRules
 {
+    private const array FORBIDDEN_GLOBAL_FOLDERS = ['Models', 'Http/Controllers', 'Services', 'Repositories', 'Actions', 'Jobs', 'Policies'];
+
     /**
      * @return list<string>
      */
@@ -201,6 +203,25 @@ final class ClassRules
         foreach (FeatureClasses::in('Providers') as $class) {
             if (! in_array($class, $registered, true)) {
                 $violations[] = "{$class} is not listed in bootstrap/providers.php";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function forbiddenGlobalFolders(): array
+    {
+        $root = dirname(__DIR__, 2);
+        $violations = [];
+
+        foreach (self::FORBIDDEN_GLOBAL_FOLDERS as $folder) {
+            $files = glob($root.'/app/'.$folder.'/*.php');
+
+            if ($files !== false && $files !== []) {
+                $violations[] = "app/{$folder} must not hold code: ".implode(', ', array_map(basename(...), $files));
             }
         }
 

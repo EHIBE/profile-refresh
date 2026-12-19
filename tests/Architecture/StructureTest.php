@@ -39,3 +39,7 @@ it('keeps every concrete application class final', function (): void {
 it('lists every feature provider in bootstrap providers', function (): void {
     expect(ClassRules::unregisteredProviders())->toBe([]);
 });
+
+it('keeps the horizontal layer folders empty', function (): void {
+    expect(ClassRules::forbiddenGlobalFolders())->toBe([]);
+});

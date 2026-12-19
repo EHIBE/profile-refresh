@@ -3,27 +3,14 @@
 declare(strict_types=1);
 
 use Symfony\Component\Process\Process;
-
-function shellBinary(): string
-{
-    if (PHP_OS_FAMILY !== 'Windows') {
-        return '/bin/sh';
-    }
-
-    $exec_path = new Process(['git', '--exec-path']);
-    $exec_path->mustRun();
-
-    return dirname(trim($exec_path->getOutput()), 3).'/usr/bin/sh.exe';
-}
+use Tests\Support\Shell;
 
 function runCommitMsgHook(string $message): Process
 {
     $message_file = tempnam(sys_get_temp_dir(), 'commit-msg');
     file_put_contents($message_file, $message);
 
-    $shell = shellBinary();
-    $process = new Process([$shell, base_path('.husky/commit-msg'), $message_file], env: ['PATH' => dirname($shell).PATH_SEPARATOR.getenv('PATH')]);
-    $process->run();
+    $process = Shell::run([base_path('.husky/commit-msg'), $message_file]);
 
     unlink($message_file);
 

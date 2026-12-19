@@ -27,3 +27,7 @@ it('queues every listener', function (): void {
 it('names every job with the Job suffix and queues it', function (): void {
     expect(ClassRules::jobs())->toBe([]);
 });
+
+it('keeps every data transfer object final and readonly', function (): void {
+    expect(ClassRules::dataTransferObjects())->toBe([]);
+});

@@ -146,6 +146,24 @@ final class ClassRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function dataTransferObjects(): array
+    {
+        $violations = [];
+
+        foreach (FeatureClasses::in('DTOs') as $class) {
+            $reflection = new ReflectionClass($class);
+
+            if (! $reflection->isFinal() || ! $reflection->isReadOnly()) {
+                $violations[] = "{$class} must be final readonly";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @param  ReflectionClass<object>  $reflection
      * @return list<string>
      */

@@ -5,6 +5,9 @@ includes:
     - vendor/pestphp/pest/extension.neon
     - vendor/pestphp/pest-plugin-phpstan/extension.neon
 
+rules:
+    - App\Shared\PHPStan\Rules\SnakeCaseVariableRule
+
 parameters:
     paths:
         - app/
@@ -14,6 +17,10 @@ parameters:
         - routes/
         - tests/
 
+    excludePaths:
+        - tests/Fixtures/PHPStan/*
+
     level: max
 
     tmpDir: storage/framework/cache/phpstan
+

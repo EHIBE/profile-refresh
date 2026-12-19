@@ -19,6 +19,9 @@
         <testsuite name="AccessMatrix">
             <directory>tests/AccessMatrix</directory>
         </testsuite>
+        <testsuite name="Browser">
+            <directory>tests/Browser</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

@@ -35,3 +35,7 @@ it('keeps every data transfer object final and readonly', function (): void {
 it('keeps every concrete application class final', function (): void {
     expect(ClassRules::finalClasses())->toBe([]);
 });
+
+it('lists every feature provider in bootstrap providers', function (): void {
+    expect(ClassRules::unregisteredProviders())->toBe([]);
+});

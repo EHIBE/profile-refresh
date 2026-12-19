@@ -186,6 +186,28 @@ final class ClassRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function unregisteredProviders(): array
+    {
+        $registered = require dirname(__DIR__, 2).'/bootstrap/providers.php';
+
+        if (! is_array($registered)) {
+            return ['bootstrap/providers.php must return a list of providers'];
+        }
+
+        $violations = [];
+
+        foreach (FeatureClasses::in('Providers') as $class) {
+            if (! in_array($class, $registered, true)) {
+                $violations[] = "{$class} is not listed in bootstrap/providers.php";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @param  ReflectionClass<object>  $reflection
      * @return list<string>
      */

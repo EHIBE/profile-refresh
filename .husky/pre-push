@@ -1,2 +1,16 @@
 #!/bin/sh
+zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+
+    if [ "$remote_sha" = "$zero" ]; then
+        range="$local_sha --not --remotes"
+    else
+        range="$remote_sha..$local_sha"
+    fi
+
+    sh "$(dirname "$0")/check-commit-range" "$range" || exit 1
+done
+
 composer ci:check

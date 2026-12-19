@@ -15,3 +15,7 @@ it('keeps every pure engine final readonly with one public execute method', func
 it('keeps every web and api controller final and invokable', function (): void {
     expect(ClassRules::controllers())->toBe([]);
 });
+
+it('dispatches every domain event after commit', function (): void {
+    expect(ClassRules::events())->toBe([]);
+});

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Architecture;
 
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -79,6 +80,28 @@ final class ClassRules
 
             if (self::publicMethodNames($reflection) !== ['__invoke']) {
                 $violations[] = "{$class} must be invokable and expose no other public method";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function events(): array
+    {
+        $violations = [];
+
+        foreach (FeatureClasses::in('Events') as $class) {
+            $reflection = new ReflectionClass($class);
+
+            if ($reflection->isInterface() || $reflection->isEnum() || $reflection->isTrait()) {
+                continue;
+            }
+
+            if (! $reflection->implementsInterface(ShouldDispatchAfterCommit::class)) {
+                $violations[] = "{$class} must implement ShouldDispatchAfterCommit";
             }
         }
 

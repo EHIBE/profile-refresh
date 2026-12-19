@@ -17,3 +17,7 @@ arch('application code declares strict types')
 arch('application code compares strictly')
     ->expect('App')
     ->toUseStrictEquality();
+
+arch('application code has no suspicious characters')
+    ->expect('App')
+    ->not->toHaveSuspiciousCharacters();

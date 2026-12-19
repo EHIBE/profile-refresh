@@ -21,7 +21,9 @@
 /storage/*.key
 /storage/pail
 /vendor
+.phpstorm.meta.php
 _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/docs/prompts/

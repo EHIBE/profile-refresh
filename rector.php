@@ -18,6 +18,7 @@ return RectorConfig::configure()
         __DIR__.'/bootstrap/cache',
         __DIR__.'/database/migrations',
         __DIR__.'/storage',
+        __DIR__.'/tests/Fixtures',
     ])
     ->withCache(cacheDirectory: __DIR__.'/storage/framework/cache/rector')
     ->withPhpSets()

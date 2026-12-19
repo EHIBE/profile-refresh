@@ -7,3 +7,7 @@ use Tests\Architecture\ClassRules;
 it('keeps every action final readonly, named Action, with one public execute method', function (): void {
     expect(ClassRules::actions())->toBe([]);
 });
+
+it('keeps every pure engine final readonly with one public execute method', function (): void {
+    expect(ClassRules::engines())->toBe([]);
+});

@@ -42,6 +42,28 @@ final class ClassRules
     }
 
     /**
+     * @return list<string>
+     */
+    public static function engines(): array
+    {
+        $violations = [];
+
+        foreach (FeatureClasses::engines() as $class) {
+            $reflection = new ReflectionClass($class);
+
+            if (! $reflection->isFinal() || ! $reflection->isReadOnly()) {
+                $violations[] = "{$class} must be final readonly";
+            }
+
+            if (self::publicMethodNames($reflection) !== ['execute']) {
+                $violations[] = "{$class} must have exactly one public method, execute";
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
      * @param  ReflectionClass<object>  $reflection
      * @return list<string>
      */

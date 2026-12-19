@@ -52,3 +52,10 @@ it('blocks commits with an attribution marker in the body', function (): void {
     expect($process->getExitCode())->toBe(1)
         ->and($process->getErrorOutput())->toContain('attribution marker');
 });
+
+it('blocks a range git cannot resolve', function (): void {
+    $process = Shell::run([base_path('.husky/check-commit-range'), 'deadbeef..HEAD'], base_path());
+
+    expect($process->getExitCode())->toBe(1)
+        ->and($process->getErrorOutput())->toContain('cannot list commits');
+});

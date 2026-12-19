@@ -4,7 +4,12 @@ allowed_email="dxmaquilang@gmail.com"
 markers='co-authored-by:|generated with|claude code|noreply@anthropic\.com'
 failed=0
 
-for sha in $(git rev-list $range); do
+if ! shas=$(git rev-list $range); then
+    echo "Push blocked: cannot list commits for $range." >&2
+    exit 1
+fi
+
+for sha in $shas; do
     email=$(git log -1 --format=%ae "$sha")
 
     if [ "$email" != "$allowed_email" ]; then

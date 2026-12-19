@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use LogicException;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -39,9 +40,21 @@ final class AppServiceProvider extends ServiceProvider
 
         $this->app->make(RateLimiters::class)->register();
 
-        Factory::guessFactoryNamesUsing(
-            fn (string $model_name): string => 'Database\\Factories\\'.class_basename($model_name).'Factory',
-        );
+        Factory::guessFactoryNamesUsing(self::factoryNameFor(...));
+    }
+
+    /**
+     * @return class-string<Factory<Model>>
+     */
+    private static function factoryNameFor(string $model_name): string
+    {
+        $factory_name = 'Database\\Factories\\'.class_basename($model_name).'Factory';
+
+        if (! is_a($factory_name, Factory::class, true)) {
+            throw new LogicException("No factory exists for {$model_name}.");
+        }
+
+        return $factory_name;
     }
 
     private function passwordRule(): Password

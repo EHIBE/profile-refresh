@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Shared\Core\Clock;
 use App\Shared\Core\SystemClock;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -15,5 +17,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Clock::class, SystemClock::class);
     }
 
-    public function boot(): void {}
+    public function boot(): void
+    {
+        Date::use(CarbonImmutable::class);
+    }
 }

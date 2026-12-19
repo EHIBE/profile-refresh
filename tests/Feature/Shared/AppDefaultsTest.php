@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Providers\AppServiceProvider;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
@@ -73,4 +74,8 @@ it('checks passwords against breach data in production', function (): void {
     bootAppIn('production');
 
     expect(Password::defaults()->appliedRules()['uncompromised'])->toBeTrue();
+});
+
+it('finds model factories by class name in database factories', function (): void {
+    expect(Factory::resolveFactoryName('App\\Features\\Accounts\\Models\\User'))->toBe('Database\\Factories\\UserFactory');
 });

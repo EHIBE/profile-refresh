@@ -9,6 +9,7 @@ use App\Shared\Core\SystemClock;
 use App\Shared\Http\RateLimiters;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,10 @@ final class AppServiceProvider extends ServiceProvider
         }
 
         $this->app->make(RateLimiters::class)->register();
+
+        Factory::guessFactoryNamesUsing(
+            fn (string $model_name): string => 'Database\\Factories\\'.class_basename($model_name).'Factory',
+        );
     }
 
     private function passwordRule(): Password

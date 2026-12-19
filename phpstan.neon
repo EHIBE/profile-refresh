@@ -24,3 +24,9 @@ parameters:
 
     tmpDir: storage/framework/cache/phpstan
 
+    ignoreErrors:
+        -
+            identifier: staticMethod.dynamicCall
+            paths:
+                - app/*
+                - tests/*

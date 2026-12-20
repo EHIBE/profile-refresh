@@ -86,3 +86,22 @@ Resolved on 2026-12-20 with composer show, composer show --available, npm view a
 - MySQL 26.10 Innovation exists and is newer. D-2 picks 9.7 LTS for its support window.
 - Redis 8 exists. D-3 keeps Redis 7 as the target stack names it.
 - Pins in composer.json and package.json use caret ranges on these versions. Lockfiles carry the exact build.
+
+
+## ID registry
+
+| Prefix | Meaning     | Owner doc                     | Range in use |
+| ------ | ----------- | ----------------------------- | ------------ |
+| R-     | requirement | 01-brief.md                   | R-1 to R-23  |
+| D-     | decision    | 17-decisions.md               | D-1 to D-35  |
+| T-     | test        | 10-test-plan.md               | T-1 to T-63  |
+| K-     | risk        | 17-decisions.md (Risks)       | K-1 to K-13  |
+| M-     | metric      | 08-observability.md (Metrics) | M-1 to M-8   |
+
+- IDs are stable. A retired ID is marked retired, never reused.
+- New IDs are appended at the end of the range and the range here is updated in the same commit.
+
+## Status
+
+- PRF-0 docs ticket writes Markdown only. No package, config, migration or test exists yet for anything these docs plan.
+- Results sections across the docs hold empty tables until the build run measures them.

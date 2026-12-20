@@ -134,24 +134,27 @@ Append-only. No UPDATE or DELETE path exists in code. ProfileRefreshAttempt has 
 
 ## workload_runs
 
-| Column             | Type               | Null | Notes                                 |
-| ------------------ | ------------------ | ---- | ------------------------------------- |
-| id                 | bigint unsigned PK | no   |                                       |
-| mode               | varchar(16)        | no   | WorkloadModeEnum value                |
-| seed               | int unsigned       | no   | default 2026                          |
-| busy_jobs          | smallint unsigned  | no   | N, default 40                         |
-| calm_profiles      | smallint unsigned  | no   | M, default 10                         |
-| rate_limit_seconds | smallint unsigned  | no   | W, default 20                         |
-| latency_min_ms     | smallint unsigned  | no   | default 50                            |
-| latency_max_ms     | smallint unsigned  | no   | default 150                           |
-| workers            | tinyint unsigned   | no   | default 4, recorded, not enforced     |
+| Column             | Type               | Null | Notes                                  |
+| ------------------ | ------------------ | ---- | -------------------------------------- |
+| id                 | bigint unsigned PK | no   |                                        |
+| mode               | varchar(16)        | no   | WorkloadModeEnum value                 |
+| seed               | int unsigned       | no   | default 2026                           |
+| busy_jobs          | smallint unsigned  | no   | N, default 40                          |
+| calm_profiles      | smallint unsigned  | no   | M, default 10                          |
+| rate_limit_seconds | smallint unsigned  | no   | W, default 20                          |
+| latency_min_ms     | smallint unsigned  | no   | default 50                             |
+| latency_max_ms     | smallint unsigned  | no   | default 150                            |
+| workers            | tinyint unsigned   | no   | default 4, recorded, not enforced      |
 | busy_account_id    | bigint unsigned    | no   | plain id, no foreign key across slices |
 | calm_account_id    | bigint unsigned    | no   | plain id, no foreign key across slices |
-| completed_jobs     | int unsigned       | no   | final Queue::after counter            |
-| started_at         | timestamp          | no   |                                       |
-| finished_at        | timestamp          | yes  |                                       |
-| created_at         | timestamp          | yes  |                                       |
-| updated_at         | timestamp          | yes  |                                       |
+| completed_jobs     | int unsigned       | no   | final Queue::after counter, default 0  |
+| upstream_calls     | int unsigned       | no   | final RequestSending counter for the upstream host, default 0 (M-2) |
+| started_at         | timestamp          | no   |                                        |
+| finished_at        | timestamp          | yes  |                                        |
+| created_at         | timestamp          | yes  |                                        |
+| updated_at         | timestamp          | yes  |                                        |
+
+- Live counters sit in the redis cache store under workload:{run_id}:completed and workload:{run_id}:upstream_calls while the run is active. RunWorkloadCommand or SampleWorkloadJob copies them into these columns at finish.
 
 ## workload_samples
 

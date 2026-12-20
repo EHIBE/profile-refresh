@@ -19,3 +19,21 @@
 - horizon gets stop_grace_period 35s, above the 20 s job timeout, so docker compose stop lets running jobs finish (06 Timeout chain).
 - Build args WWWUSER and WWWGROUP default to 1000 in compose.yaml, so the first build works before any .env exists.
 - docker/8.5/php.ini sets zend.exception_ignore_args On, so stack traces never carry argument values into logs or failed_jobs (08 Redaction).
+
+
+## Init step
+
+The init service runs these steps in order, inline in compose.yaml. Each step is safe to rerun.
+
+| Step | Command                                                     | Rerun behaviour                         |
+| ---- | ----------------------------------------------------------- | --------------------------------------- |
+| 1    | copy .env.example to .env when .env is missing              | skipped when .env exists                |
+| 2    | composer install --no-interaction --prefer-dist             | no-op when vendor matches composer.lock |
+| 3    | php artisan key:generate --force when APP_KEY is empty      | skipped when a key exists               |
+| 4    | php artisan migrate --seed --force                          | migrations no-op. ProfilesSeeder uses firstOrCreate, so reruns neither duplicate rows nor reset refreshed data |
+| 5    | npm ci                                                      | reinstalls from package-lock.json       |
+| 6    | npm run build                                               | rebuilds public/build                   |
+
+- Steps live inline, not in a shell script file, so Windows line endings cannot break them (Windows notes).
+- The playwright Chromium binary for browser tests is installed in the image at build time with npx playwright install --with-deps chromium, pinned to the playwright version in package.json (D-30).
+- docker compose up waits for init to exit 0 before laravel.test, horizon and scheduler start. A failing step stops the stack with the failing command in docker compose logs init.

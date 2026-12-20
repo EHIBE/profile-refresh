@@ -40,6 +40,8 @@ final readonly class RefreshProfileAction
 
     private const array TERMINAL_OUTCOMES = [UpstreamOutcomeEnum::Malformed, UpstreamOutcomeEnum::Permanent];
 
+    private const array TRANSIENT_OUTCOMES = [RefreshOutcomeEnum::ServerError, RefreshOutcomeEnum::Timeout];
+
     /**
      * @param  int  $body_max_bytes  refresh.body_max_bytes, injected by the feature provider
      */
@@ -77,7 +79,13 @@ final readonly class RefreshProfileAction
 
             $this->recordAttempt($profile, $input, $parsed, $outcome, $now);
 
-            return new RefreshResultData($outcome, $classification->failure_code?->value, $input->response->retry_after_seconds);
+            return new RefreshResultData(
+                $outcome,
+                $classification->failure_code?->value,
+                $input->response->retry_after_seconds,
+                $this->countAttempts($profile, $input->job_uuid, [$outcome]) - 1,
+                $this->countAttempts($profile, $input->job_uuid, self::TRANSIENT_OUTCOMES),
+            );
         });
     }
 
@@ -165,6 +173,20 @@ final readonly class RefreshProfileAction
             'peak_memory_bytes' => memory_get_peak_usage(true),
             'created_at' => $now,
         ]);
+    }
+
+    /**
+     * Count this job's attempt rows with the given outcomes. Inline runs without a job uuid count together.
+     *
+     * @param  list<RefreshOutcomeEnum>  $outcomes
+     */
+    private function countAttempts(Profile $profile, ?string $job_uuid, array $outcomes): int
+    {
+        return ProfileRefreshAttempt::query()
+            ->where('profile_id', $profile->id)
+            ->when($job_uuid === null, fn (Builder $query): Builder => $query->whereNull('job_uuid'), fn (Builder $query): Builder => $query->where('job_uuid', $job_uuid))
+            ->whereIn('outcome', $outcomes)
+            ->count();
     }
 
     /**

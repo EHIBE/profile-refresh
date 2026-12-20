@@ -118,3 +118,19 @@ Paths are relative to app/Features/<Slice>/. Every class is final. Actions are f
 | resources/views/app.blade.php                      | Inertia root template with @vite and the CSP nonce       |
 | resources/js/Pages/Profiles/Index.tsx, Show.tsx, Workload/Show.tsx | React pages (14)                          |
 | config/upstream.php, config/refresh.php, config/workload.php | D- values. env() only here                     |
+
+
+## Routes
+
+| Name                         | Method | Path                                | Controller                | Ability          | Limiter            |
+| ---------------------------- | ------ | ----------------------------------- | ------------------------- | ---------------- | ------------------ |
+| profiles.profile.index       | GET    | /profiles                           | ListProfilesController    | profiles.view    | none               |
+| profiles.profile.show        | GET    | /profiles/{profile} whereNumber     | ShowProfileController     | profiles.view    | none               |
+| workload.run.show            | GET    | /workload                           | ShowWorkloadController    | workload.view    | none               |
+| workload.run.store           | POST   | /workload/runs                      | StartWorkloadController   | workload.run     | prf-workload, 5 per minute |
+| workload.fake-profile.show   | GET    | /fake-upstream/profiles/{username}  | ShowFakeProfileController | none, local or testing only | none    |
+
+- All routes register through WebRouteGroup from the owning provider boot(). routes/web.php stays empty.
+- prf-workload is a new limiter constant on App\Shared\Http\RateLimiters, built the same way as prf-api.
+- The fake upstream route has no ability because it stands in for a third party. It is never registered outside local and testing (T-51).
+- Horizon serves /horizon behind viewHorizon (D-28).

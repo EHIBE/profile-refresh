@@ -1,10 +1,12 @@
 import { Form, Head, Link } from "@inertiajs/react";
 import {
     Figure,
+    Legend,
     LedgerShell,
     Moment,
     Sheet,
     StatusStamp,
+    statusMeaning,
     td,
     tdNum,
     th,
@@ -23,7 +25,19 @@ interface Props {
 
 export default function Index({ filters, profiles }: Props) {
     return (
-        <LedgerShell title="Profiles" active="/profiles">
+        <LedgerShell
+            title="Profiles"
+            active="/profiles"
+            intro={
+                <>
+                    Every tracked profile and the likes count the refresh system
+                    stored for it. A value only changes when an upstream
+                    response with a newer revision is applied, so likes never
+                    drop to 0 because a request failed. Open a profile to see
+                    every attempt behind its number.
+                </>
+            }
+        >
             <Head title="Profiles" />
             <Form
                 action="/profiles"
@@ -49,6 +63,16 @@ export default function Index({ filters, profiles }: Props) {
                     Search
                 </button>
             </Form>
+
+            <Legend
+                title="Status, computed on the server from the clock"
+                items={(["fresh", "stale", "failing"] as const).map(
+                    (status) => [
+                        <StatusStamp status={status} />,
+                        statusMeaning[status] ?? "",
+                    ],
+                )}
+            />
 
             {profiles.data.length === 0 ? (
                 <p className="border border-dashed border-rule-strong bg-sheet px-4 py-8 text-sm text-ink-soft">

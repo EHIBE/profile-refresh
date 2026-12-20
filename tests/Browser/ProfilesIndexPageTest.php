@@ -17,7 +17,7 @@ it('lists profiles with a text status and narrows them by search', function (str
 
     $page
         ->assertSee('madison420ivy')
-        ->assertSee('failing')
+        ->assertSeeIn('tbody tr:last-child', 'failing')
         ->assertSee('<img src=x onerror=alert(1)>')
         ->fill('q', 'calm')
         ->press('Search')

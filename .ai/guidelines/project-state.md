@@ -14,10 +14,11 @@
 - PRF-8 done: account isolation through AccountCooldownGate, AccountConcurrencyFunnel (2 slots), CooldownAccountAction and profiles:cooldown (T-34, T-37, T-81).
 - PRF-9 done: DueProfilesQuery and StaleClaimsQuery (chunkById 500), ClaimDueProfilesAction with per-profile conditional claims and after-commit dispatch, profiles:dispatch-due every minute on one server, horizon:snapshot every five minutes, refresh.account_allowlist, optional refresh-heavy queue and supervisor-heavy (T-29 to T-31, T-76, T-77).
 - PRF-10 done: JSON refresh channel, RedactSecretsProcessor tap on every channel (D-47), RefreshLogContext job middleware, RaiseRefreshAlertListener on alerts, upstream:probe with upstream.probe, redacted payload excerpt (D-48) (T-40, T-41, T-62, T-82).
+- PRF-11 done: workload_runs and workload_samples, StartWorkloadAction (fresh accounts through the Profiles Actions, run lock, busy-first claim), SampleWorkloadAction, SampleWorkloadJob, BuildWorkloadReportAction (M-1 to M-5), RefreshMetricsQuery, workload:run and workload:report, workload.run and workload.view, completion and upstream call counters (D-49, D-50) (T-42, T-43, T-67, T-79, T-80).
 
 ## Pending Queue
 
-- PRF-11 to PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
+- PRF-12 to PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
 
 ## Known Bugs
 

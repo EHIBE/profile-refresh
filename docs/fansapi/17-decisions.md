@@ -29,3 +29,19 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-25 | Customer accounts table customer_accounts with FK column account_id | Accounts slice already means User | accounts table in Accounts slice | no name clash, no extra edge | CLAUDE.md Architecture |
 | D-32 | Keep username, name, likes, revision only | data minimisation, compliance | keep the whole profile | UI shows less, nothing sensitive stored | 04 Compliance |
 | D-35 | Username lowercased, pattern \A[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?\z with no .. sequence, checked before any URL is built and used as the fake route constraint | A05 injection, A01 SSRF | no pattern, URL encoding only | real handles outside the pattern are refused. Real platform rules UNVERIFIED | 18 A01, A05 |
+
+
+## Queue and retries
+
+| ID   | Decision | Context | Alternatives | Consequences | Citation |
+| ---- | -------- | ------- | ------------ | ------------ | -------- |
+| D-10 | Six upstream outcome classes, handling per 06 | retrying drift does not fix it | retry everything | malformed fails fast and alerts | docs prompt 4.2 |
+| D-11 | 429: Retry-After 1 to 300 s plus 0 to 5 s, else full jitter base 5 s cap 300 s | upstream throttling | fixed delay | spreads retries, honours hints, bounded | Queues, Rate Limiting (release increments attempts) |
+| D-12 | 5xx and timeout: full jitter base 2 s cap 60 s, 5 transient tries per job | transient faults | Http::retry inside the job | no hidden retries, every try is an attempt row | Http Client, Timeout |
+| D-13 | retryUntil 900 s from dispatch, maxExceptions 3, no tries | releases count as attempts | tries 10 | a 429 storm cannot loop forever, unexpected errors fail fast | Queues, Time Based Attempts |
+| D-14 | Timeout chain 3, 10, 20, 25, 40 s, expireAfter 30, funnel releaseAfter 30 | double processing by expiry | framework defaults 10, 30, 60, 60, 90 | invariants I-1 to I-6 asserted by T-38 | Queues, Worker Timeouts. Horizon, Job Timeout |
+| D-15 | ShouldBeUnique by profile id, uniqueVia redis, uniqueFor 1200 | duplicate dispatch | rely on the claim only | second layer for non-scheduler callers | Queues, Unique Jobs |
+| D-16 | Per-account Cache funnel limit 2 on the redis store, array store in tests | prompt named Redis::funnel. Pest has no Redis | Redis::funnel | same semantics, tests need no Redis | Cache, Atomic Locks, Concurrency Limiting |
+| D-17 | Heavy queue optional, off by default | prompt calls it optional | always on | fair 4-worker comparison in the workload | docs prompt 4.2 |
+| D-18 | supervisor-refresh balance false, 4 fixed processes | workload needs an exact worker count | balance auto | no autoscaling locally. Production may switch to auto with the 06 caveat | Horizon, Balancing Strategies, No Balancing |
+| D-22 | All randomness from an injected Random\Randomizer, Mt19937 seeded in tests and workload, Secure in production | deterministic tests, Engines may not call random | mt_rand with mt_srand | engines take rolls as input | CLAUDE.md Actions/Engines |

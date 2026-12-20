@@ -15,6 +15,10 @@ x-app: &app
         PHP_CLI_SERVER_WORKERS: 8
         DB_CONNECTION: mysql
         DB_HOST: mysql
+        DB_PORT: 3306
+        DB_DATABASE: '${DB_DATABASE:-laravel}'
+        DB_USERNAME: '${DB_USERNAME:-sail}'
+        DB_PASSWORD: '${DB_PASSWORD:-password}'
         REDIS_HOST: redis
         REDIS_PASSWORD: '${REDIS_PASSWORD:-sail-local-redis}'
     volumes:

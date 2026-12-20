@@ -15,3 +15,11 @@ it('binds published ports to localhost and hides Redis', function (): void {
         ->and(data_get($compose, 'services.redis.command'))->toBeString()
         ->toContain('--requirepass');
 });
+
+it('gives the app containers the same database credentials as the mysql service', function (): void {
+    $compose = Arr::wrap(Yaml::parseFile(dirname(__DIR__, 2).'/compose.yaml'));
+
+    expect(data_get($compose, ['services', 'laravel.test', 'environment', 'DB_USERNAME']))->toBe(data_get($compose, 'services.mysql.environment.MYSQL_USER'))
+        ->and(data_get($compose, 'services.horizon.environment.DB_PASSWORD'))->toBe(data_get($compose, 'services.mysql.environment.MYSQL_PASSWORD'))
+        ->and(data_get($compose, 'services.init.environment.DB_DATABASE'))->toBe(data_get($compose, 'services.mysql.environment.MYSQL_DATABASE'));
+});

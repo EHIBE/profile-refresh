@@ -20,6 +20,6 @@ final class LegacyRefreshProfileJob implements ShouldQueue
 
     public function handle(LegacyRefreshProfileAction $action): void
     {
-        $action->execute(ActorData::system(), new RefreshProfileData($this->profile_id));
+        $action->execute(ActorData::system(), new RefreshProfileData($this->profile_id, $this->job?->uuid(), $this->attempts()));
     }
 }

@@ -78,3 +78,11 @@ docker compose exec laravel.test php artisan workload:report --last=1
 
 - Expected: after Horizon restarts, jobs whose reservation expired are re-run after retry_after 40 s. Their attempt rows show duplicate where the first run had already committed. No profile ends with likes from an older revision.
 - This proves recovery after a real SIGKILL of every worker. It does not prove behaviour under Redis failover or clock skew (06 Double processing defence).
+
+
+## Results
+
+Filled by the build run with real output.
+
+| Run | Mode | Seed | N | M | W | Latency ms | Workers | M-1 | M-2 | M-3 ms | M-4 | M-5 wrong |
+| --- | ---- | ---- | - | - | - | ---------- | ------- | --- | --- | ------ | --- | --------- |

@@ -45,3 +45,14 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-17 | Heavy queue optional, off by default | prompt calls it optional | always on | fair 4-worker comparison in the workload | docs prompt 4.2 |
 | D-18 | supervisor-refresh balance false, 4 fixed processes | workload needs an exact worker count | balance auto | no autoscaling locally. Production may switch to auto with the 06 caveat | Horizon, Balancing Strategies, No Balancing |
 | D-22 | All randomness from an injected Random\Randomizer, Mt19937 seeded in tests and workload, Secure in production | deterministic tests, Engines may not call random | mt_rand with mt_srand | engines take rolls as input | CLAUDE.md Actions/Engines |
+
+
+## Scheduling and observability
+
+| ID   | Decision | Context | Alternatives | Consequences | Citation |
+| ---- | -------- | ------- | ------------ | ------------ | -------- |
+| D-19 | Interval 86400 s above 100000 likes, else 259200 s. Never succeeded is due now. Terminal failures retry after 3600 s | brief rule | retry failures every minute | failing profiles do not flood the upstream | brief rule in docs prompt 4.2 |
+| D-20 | Claim with a conditional UPDATE of refresh_pending_since. Reclaim after 1800 s | idempotent scheduler | queue inspection | lost jobs self-heal within 30 minutes | Queries, Chunking Results (lazyById grouping) |
+| D-21 | Dedicated JSON refresh channel, single file, context via Log::withContext in job middleware | grep-friendly tracing | default stack channel | one file per stream, follows one profile easily | Logging, Contextual Information |
+| D-31 | M-3 from refresh_pending_since samples, not Horizon internals | Horizon wait API not verified | Horizon metrics repository | works in tests and Docker the same | 08 Metrics |
+| D-34 | Alerts through ProfileRefreshFailed after commit and a queued RaiseRefreshAlertListener on queue alerts | alerts must not fire for rolled back writes | log inline in the job | alert lines are consistent with the database | CLAUDE.md Events |

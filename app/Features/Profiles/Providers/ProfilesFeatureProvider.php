@@ -16,6 +16,7 @@ use App\Features\Profiles\Models\Queries\EloquentRefreshMetricsQuery;
 use App\Features\Profiles\Policies\ProfilesAccess;
 use App\Features\Profiles\Policies\ProfilesPolicy;
 use App\Shared\Authorization\ActorData;
+use App\Shared\Http\WebRouteGroup;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -53,6 +54,9 @@ final class ProfilesFeatureProvider extends ServiceProvider
             $schedule->command(DispatchDueProfilesCommand::class)->everyMinute()->withoutOverlapping()->onOneServer();
         });
 
+        WebRouteGroup::register(__DIR__.'/../Http/routes.php');
+
+        $gate->define(ProfilesAccess::VIEW, fn (?Authenticatable $user, ActorData $actor): bool => $this->app->make(ProfilesPolicy::class)->view($user, $actor));
         $gate->define(ProfilesAccess::REFRESH, fn (?Authenticatable $user, ActorData $actor): bool => $this->app->make(ProfilesPolicy::class)->refresh($user, $actor));
         $gate->define(ProfilesAccess::MANAGE, fn (?Authenticatable $user, ActorData $actor): bool => $this->app->make(ProfilesPolicy::class)->manage($user, $actor));
     }

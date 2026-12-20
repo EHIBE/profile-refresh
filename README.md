@@ -74,3 +74,31 @@ Here is what was really going on, in three parts.
 3. When the upstream said "slow down" (HTTP 429) or failed (HTTP 500), the old code retried right away, again and again, with no limit per customer. One rate-limited account kept workers busy and everyone else waited.
 
 The scary part is the combination. Success numbers went up while the stored data got worse. Nothing looked broken from the dashboard.
+
+
+## Evidence
+
+I reproduce each broken behaviour with a test before fixing it. These tests are tagged `legacy`, so anyone can rerun the before state:
+
+```sh
+docker compose exec laravel.test php artisan test --compact --group=legacy
+```
+
+| Response from upstream                     | What the old handler stored | What it reported |
+| ------------------------------------------ | --------------------------- | ---------------- |
+| old format, 120,000 likes, revision 10     | 120,000                     | success          |
+| new format, 121,000 likes, revision 11     | 0                           | success          |
+| 429 "slow down", no retry hint             | 0                           | success          |
+| 500 error with an empty body               | 0                           | success          |
+| revision 10 arriving after revision 11     | 120,000 over 121,000        | success          |
+
+The workload report then measures the same busy scenario in both modes. "True successes" counts refreshes that stored correct data. It never trusts job completion.
+
+## The fix
+
+- **Read both formats, strictly.** Likes are accepted at the top level or inside `profile`. If they are missing, not a whole number, negative, or the two places disagree, the response is rejected and nothing is written.
+- **Never go backwards.** A response is only applied if its revision is newer than what is stored. The database checks this in the same statement that writes, so two workers cannot race past it.
+- **Retry only what retrying can fix.** Rate limits and server errors wait and retry with growing, randomised delays. A malformed response fails at once and raises an alert, because asking again returns the same bad data.
+- **Keep accounts apart.** When one account gets a 429, its other jobs wait out the cooldown without calling the upstream. Each account can use at most 2 of the 4 workers, so a calm account always gets through.
+- **Write down every attempt.** Each try is recorded with its outcome, HTTP status and revision. That is how the report can tell real success from a job that merely finished.
+- **Log so a human can follow it.** Every log line carries the profile, account, job and attempt, with secrets removed.

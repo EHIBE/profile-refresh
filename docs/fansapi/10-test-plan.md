@@ -85,3 +85,19 @@ Path app/Features/Profiles/Tests/Unit/BackoffEngineTest.php
 | ID   | it()                                    | Dataset                                                              | Expected                      | R-  |
 | ---- | --------------------------------------- | -------------------------------------------------------------------- | ----------------------------- | --- |
 | T-61 | computes bounded full jitter delays     | dataset backoff_cases: roll 0, 500000, 1000000 for prior_count 0 to 8, each class, Retry-After 30 and 301 | delay within 1 to the cap, Retry-After honoured only from 1 to 300 | R-9 |
+
+
+## Refresh Action
+
+Path app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php. Start state madison420ivy likes 120000 revision 10, last_succeeded_at T0.
+
+| ID   | it()                                                       | Input                                                   | Expected                                                                          | R-        |
+| ---- | ---------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- | --------- |
+| T-19 | applies the new format with a higher revision              | new_format_rev11.json                                   | likes 121000, revision 11, last_succeeded_at now, attempt success                 | R-1       |
+| T-20 | keeps stored data on every failure                         | dataset refresh_failures: 429, 500 empty, timeout, missing_likes.json, 404 | likes 120000, revision 10, last_succeeded_at T0, last_failed_at now, last_failure_code set, attempt with the outcome | R-3, R-6 |
+| T-21 | records stale and keeps the newer revision                 | start 121000 rev 11, then old_format_rev10.json         | likes 121000, revision 11, attempt stale                                          | R-4       |
+| T-22 | records a duplicate for an equal revision                  | old_format_rev10.json                                   | row unchanged except last_attempted_at and next_refresh_due_at, attempt duplicate | R-4       |
+| T-23 | rolls back the profile write when the attempt insert fails | new_format_rev11.json, ProfileRefreshAttempt creating listener throws | likes 120000, revision 10, no attempt row, exception surfaced         | R-6       |
+| T-24 | refuses a user actor                                       | dataset refused_actors: ActorData::user(1) for RefreshProfileAction and ClaimDueProfilesAction | ForbiddenException through Tests\Support\Thrown, no write | R-4 |
+
+- T-20 also asserts ProfileRefreshFailed is dispatched after commit with Event::fake([ProfileRefreshFailed::class]).

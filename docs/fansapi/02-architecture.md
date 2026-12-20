@@ -8,15 +8,28 @@
 
 | Slice    | Owns                                                                                      | New |
 | -------- | ----------------------------------------------------------------------------------------- | --- |
-| Upstream | client contract, real and HTTP clients, payload parser, response classifier, upstream enums | yes |
+| Upstream | client contract, real and HTTP clients, payload parser, response classifier, upstream enums, upstream:probe | yes |
 | Profiles | customer accounts, profiles, attempts, refresh Actions, jobs, scheduling, pages            | yes |
 | Workload | workload runs, fake upstream endpoint, workload commands, report, workload page           | yes |
 | Accounts | User model (unchanged)                                                                    | no  |
 | Home     | welcome page (unchanged)                                                                  | no  |
 
 - The fake upstream lives in Workload, not Upstream (D-26). It exists only to drive the workload and the demo, and keeping it there avoids a Workload to Upstream edge.
-- app/Shared gains HandleInertiaRequests only (PRF-12). app/Shared never imports App\Features.
+- app/Shared never imports App\Features.
 
+### Changes that need approval
+
+| Change                                                                 | Kind                | Ticket |
+| ---------------------------------------------------------------------- | ------------------- | ------ |
+| FeatureMap edges in this doc                                           | architecture        | PRF-2  |
+| app/Shared/Http/Middleware/HandleInertiaRequests                       | shared kernel       | PRF-12 |
+| app/Shared/Logging/RedactSecretsProcessor (new app/Shared/Logging folder) | shared kernel    | PRF-10 |
+| prf-workload and prf-pages limiter constants on App\Shared\Http\RateLimiters | shared kernel  | PRF-12 |
+| ActorData gains ActorKindEnum (System, User, Guest) and guest() (D-38) | shared kernel       | PRF-12 |
+| Presentation rule: Inertia pages in resources/js/Pages instead of feature Views (14 Guideline changes) | project rule | PRF-12 |
+| Testing rule: MySQL instead of SQLite in Pest (D-2)                    | project rule        | PRF-1  |
+
+- CLAUDE.md wins until each change is approved and the guideline is updated through boost:update.
 
 ## FeatureMap edges
 

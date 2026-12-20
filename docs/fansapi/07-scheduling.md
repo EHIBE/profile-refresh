@@ -38,7 +38,7 @@ ORDER BY id
 
 ## Atomic claim
 
-ClaimDueProfilesAction, #[RequiresAbility('profiles.refresh')], system actor only.
+ClaimDueProfilesAction, #[RequiresAbility('profiles.refresh')], system actor only. Input ClaimProfilesData: account_ids (null means every allowed account), handler RefreshHandlerEnum, seed (null outside the workload), request_id. Output ClaimResultData: claimed, skipped, reclaimed.
 
 ```sql
 UPDATE profiles SET refresh_pending_since = :now, updated_at = :now
@@ -47,21 +47,23 @@ WHERE id = :id
   AND (next_refresh_due_at IS NULL OR next_refresh_due_at <= :now)
 ```
 
+- Each claim runs in its own $this->database->transaction(). The job is dispatched with afterCommit(), so a claim that rolls back never has a job and a job never exists without its committed claim.
 - Affected rows 1: this run owns the profile and dispatches one job. Affected rows 0: another run claimed it first, skip.
 - The claim repeats the due predicate, so a profile that became not-due between the SELECT and the UPDATE is never dispatched.
 - Reclaim of a stale claim uses the same shape with refresh_pending_since <= :now minus 1800 instead of IS NULL.
-- Dispatch happens right after the claim, outside any transaction. If dispatch throws, the claim stays and the reclaim rule frees it after 1800 s.
+- If the dispatch itself throws after commit, the claim stays and the reclaim rule frees it after 1800 s.
+- The account allowlist (refresh.account_allowlist, D-24) is read by ProfilesFeatureProvider and injected into the Action as a constructor value. The Action never calls config(). With an allowlist set, only those account ids are claimed (T-76).
+- The job payload carries the handler, the seed and the request_id from ClaimProfilesData (D-36). The scheduler passes the configured handler. A workload run passes its own mode for its own two accounts only.
 
 ### Dedupe layers
 
-| Layer                          | Prevents                                     |
-| ------------------------------ | -------------------------------------------- |
-| refresh_pending_since claim    | the scheduler dispatching a claimed profile  |
-| ShouldBeUnique on the job      | any other caller queueing a second copy     |
-| Revision guard                 | a duplicate that still runs changing data   |
+| Layer                       | Prevents                                    |
+| --------------------------- | ------------------------------------------- |
+| refresh_pending_since claim | the scheduler dispatching a claimed profile |
+| ShouldBeUnique on the job   | any other caller queueing a second copy     |
+| Revision guard              | a duplicate that still runs changing data   |
 
-- Job selection by config refresh.handler: fixed dispatches RefreshProfileJob, legacy dispatches LegacyRefreshProfileJob (D-24).
-
+- The handler value in the payload picks the job class: fixed dispatches RefreshProfileJob, legacy dispatches LegacyRefreshProfileJob.
 
 ## Scheduler command
 

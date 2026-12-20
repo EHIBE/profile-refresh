@@ -29,14 +29,22 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 
 ## What I checked by hand
 
-Filled by the build run with real output.
+- The three pages at 1440 px and 375 px in screenshots, before the browser tests existed.
+- The queue, cache and database settings inside the containers with `php artisan config:show`, after jobs went unprocessed.
+- The fake upstream with curl during a run, and the active scenario read through tinker in the same container.
+- The attempt outcomes of every reported run, grouped by outcome and HTTP status in MySQL, against the report numbers.
+- That the 404 attempts on run 8 profiles came after the run finished.
+- The T-63 chaos run: Horizon killed and restarted, then every run profile checked for likes, revision and a cleared claim.
 
 ## Incorrect suggestions caught
 
-Filled by the build run with real output.
-
 | When | Suggestion | Why it was wrong | What I did instead |
 | ---- | ---------- | ---------------- | ------------------ |
+| PRF-14 | Blame the 404s from the fake upstream on the stale local `.env` alone | After the `.env` update the 404s stayed. The Redis cache returns numbers as strings, and `is_int` rejected them | Fixed the four cache reads with `FILTER_VALIDATE_INT` and added regression tests (2666a34, 95fbcce, 4ac9a48) |
+| PRF-14 | The cache reads were only a workload problem | The same check made `AccountCooldownGate` ignore every cooldown on Redis, a production path the array-store tests could not see | Same fix, plus a regression test in AccountIsolationTest |
+| PRF-13 | Pick the browser device with `on()->{$device}()` | PHPStan max rejects the dynamic method call, and the tests were committed before PHPStan ran | Explicit `mobile()` and `desktop()` calls (91a747c) |
+| PRF-12 | Keep the Vite dev origin in the CSP whenever the hot file exists | T-68 needs it in local only. The older test expected it under testing | Limited it to local and moved the test to local (286bea2) |
+| PRF-10 | Store the payload excerpt as the raw body cut | A non-UTF-8 body made the MySQL insert fail and rolled back the refresh | `mb_scrub` after the cut (D-48) |
 
 
 ## What is not verified

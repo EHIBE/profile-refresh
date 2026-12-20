@@ -80,3 +80,14 @@ ProfileStatusEnum, computed in ProfileListQuery from the Clock, never in the bro
 - Polling stops when active is null.
 - The poll only reads. A UI-started run is sampled by SampleWorkloadJob, so no GET ever writes (T-73). Page GETs go through the prf-pages limiter (T-72).
 - The trigger form uses useForm and posts to workload.run.store. Validation errors render under each field from the 422 response.
+
+
+## Security and CSP
+
+- Upstream text (display_name) renders as React text children only. dangerouslySetInnerHTML is banned by review and by a grep check in PRF-13 (18 A05).
+- App\Shared\Http\Middleware\SecurityHeaders already generates the nonce and stays the only caller of Vite::useCspNonce. HandleInertiaRequests and every other piece read Vite::cspNonce(). A second useCspNonce call would mint a new nonce that the header does not allow, and every script would be blocked (T-68).
+- Inertia 3 puts the page object in a script element of type application/json (search-docs: Inertia, The Protocol). A JSON script block is not executed, so it needs no script-src exception. UNVERIFIED for every browser, checked by T-53 with assertNoConsoleLogs catching CSP violations.
+- display_name is upstream text inside that JSON block. It must be embedded with < and > escaped, or a closing script tag in a name would end the block and inject markup. Inertia 3 escaping is UNVERIFIED and pinned by T-69.
+- Local dev with npm run dev needs script-src and connect-src for the Vite dev server origin, including ws. Those origins are added only when app.env is local, never because a public/hot file exists (T-68). Production serves built assets from self.
+- No inline style attributes in components, so style-src needs no unsafe-inline.
+- Inertia sends X-XSRF-TOKEN from the XSRF-TOKEN cookie on every non-GET request, and the web middleware checks it (search-docs: Csrf, X-XSRF-TOKEN). T-50 pins the 419.

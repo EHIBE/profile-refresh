@@ -130,3 +130,23 @@ Filled by the build run with real output.
 **Recovery check.** No profiles stuck at 0, finished jobs equal true successes, revisions only move forward and the backlog has drained, all holding for an hour.
 
 The full runbook with queries and thresholds is in docs/fansapi/12-production-runbook.md.
+
+
+## Time spent
+
+Filled by the build run with real output.
+
+| Phase | Hours | From git log |
+| ----- | ----- | ------------ |
+
+## Troubleshooting
+
+**A port is already in use.** Something else is using port 80 or 3306. Create a `.env` file next to `compose.yaml`, or edit the one the first start created, and set `APP_PORT=8080` or `FORWARD_DB_PORT=3307`. Then run `docker compose up` again and open http://localhost:8080.
+
+**Docker is not running.** You will see an error like `Cannot connect to the Docker daemon`. Start Docker Desktop, wait until it says it is running, then try again.
+
+**Apple Silicon Macs.** The images build for arm64 natively. If a build fails on an image, update Docker Desktop and try again.
+
+**Windows.** Use Docker Desktop with the WSL2 backend. If you edited files on Windows and setup fails with a message about `\r`, your editor changed line endings. Unzip a fresh copy, or set your editor to LF line endings. Unzipping inside your WSL home folder makes everything faster.
+
+**Setup failed.** Run `docker compose logs init` to see which step failed. Then `docker compose down -v` and `docker compose up` to start clean.

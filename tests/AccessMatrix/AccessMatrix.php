@@ -6,14 +6,16 @@ namespace Tests\AccessMatrix;
 
 final class AccessMatrix
 {
-    public const array ACTORS = ['guest', 'user'];
+    public const array ACTORS = ['guest', 'user', 'system'];
 
     /**
      * @return list<MatrixRow>
      */
     public static function rows(): array
     {
-        return [];
+        return [
+            MatrixRow::ability('workload.fake', ['guest', 'system']),
+        ];
     }
 
     /**

@@ -53,3 +53,35 @@ Path app/Features/Profiles/Tests/Feature/Actions/LegacyRefreshProfileActionTest.
 
 - Completed jobs is asserted through LegacyRefreshProfileJob handle() finishing with assertNotFailed() and no release.
 - T-3 and T-4 also assert three upstream requests were sent (Http::assertSentCount(3)), pinning the hidden retries of C-3.
+
+
+## Parser engine
+
+Path app/Features/Upstream/Tests/Unit/ParseProfilePayloadEngineTest.php. Requested username madison420ivy.
+
+| ID   | it()                                          | Dataset or input                                                             | Expected                         | R-   |
+| ---- | --------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------- | ---- |
+| T-6  | parses the old format                         | old_format_rev10.json                                                        | likes 120000, revision 10        | R-2  |
+| T-7  | parses the new format                         | new_format_rev11.json                                                        | likes 121000, revision 11        | R-2  |
+| T-8  | accepts zero likes                            | zero_likes.json                                                              | likes 0, revision 12             | R-2  |
+| T-9  | accepts equal likes in both locations         | likes 121000 and profile.likes 121000, revision 12                           | likes 121000                     | R-2  |
+| T-10 | rejects bad likes                             | dataset likes_rejections: missing, null, negative -5, float 121000.5, string "121000", boolean true, conflict 120000 vs 121000, 9223372036854775808 | the matching ParseFailureEnum value | R-3 |
+| T-11 | rejects an oversized body                     | oversized.json, 65537 bytes                                                  | body_too_large                   | R-3, R-16 |
+| T-12 | rejects a top-level JSON list                 | [1,2,3]                                                                      | not_object                       | R-3  |
+| T-13 | rejects a missing revision                    | dataset revision_missing: absent, null                                       | revision_missing                 | R-3  |
+| T-14 | rejects a non-positive revision               | dataset revision_not_positive: 0, -1                                         | revision_not_positive            | R-3  |
+| T-15 | rejects a non-integer revision                | dataset revision_not_integer: "11", 11.0, true                               | revision_not_integer             | R-3  |
+| T-16 | rejects a body that is not JSON               | dataset not_json: not_json.txt, empty string                                 | not_json                         | R-3  |
+| T-18 | rejects a username that does not match        | username other-handle                                                        | username_mismatch                | R-3  |
+
+Path app/Features/Upstream/Tests/Unit/ClassifyUpstreamResponseEngineTest.php
+
+| ID   | it()                                    | Dataset                                                             | Expected                        | R-  |
+| ---- | --------------------------------------- | ------------------------------------------------------------------- | ------------------------------- | --- |
+| T-17 | classifies each status and failure      | dataset classify_cases: every row of 05 Outcome classification      | the listed UpstreamOutcomeEnum  | R-9 |
+
+Path app/Features/Profiles/Tests/Unit/BackoffEngineTest.php
+
+| ID   | it()                                    | Dataset                                                              | Expected                      | R-  |
+| ---- | --------------------------------------- | -------------------------------------------------------------------- | ----------------------------- | --- |
+| T-61 | computes bounded full jitter delays     | dataset backoff_cases: roll 0, 500000, 1000000 for prior_count 0 to 8, each class, Retry-After 30 and 301 | delay within 1 to the cap, Retry-After honoured only from 1 to 300 | R-9 |

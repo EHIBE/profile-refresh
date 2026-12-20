@@ -31,11 +31,10 @@ WHERE refresh_pending_since IS NULL
 ORDER BY id
 ```
 
-- Built with Profile::query(), conditions grouped in a closure because lazyById adds its own where on id (search-docs: Queries, Chunking Results).
-- Streams with lazyById(500) and selects id only. Memory stays flat with table size (R-16).
+- Built with Profile::query(), conditions grouped in a closure because chunkById adds its own where on id (search-docs: Queries, Chunking Results).
+- Selects id only and walks the table with chunkById(500). Each chunk is handed out as a DueProfileChunkData with list<int> ids, so the query returns final readonly DTOs and memory stays flat with table size (R-16).
 - Index profiles_due_index (refresh_pending_since, next_refresh_due_at, id) serves it (03).
-- A second query, StaleClaimsQuery, returns ids with refresh_pending_since older than now minus 1800 s. Those claims are abandoned (a lost job) and are reclaimed (D-20).
-
+- StaleClaimsQuery, also in Models/Queries, yields DueProfileChunkData for ids with refresh_pending_since older than now minus 1800 s. Those claims are abandoned (a lost job) and are reclaimed (D-20).
 
 ## Atomic claim
 

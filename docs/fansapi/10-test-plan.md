@@ -149,17 +149,16 @@ Path app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobTest.php unless n
 
 ## Config, replay, logging, workload
 
-| ID   | Path                                                                    | it()                                                      | Expected                                                                    | R-   |
-| ---- | ----------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
-| T-38 | tests/Unit/TimeoutChainTest.php                                         | keeps the timeout chain ordered for every supervisor      | I-1 to I-6 hold for each supervisor in each horizon.environments entry       | R-12 |
-| T-39 | app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobReplayTest.php | changes nothing when a committed job runs again          | run job, commit, run identical job: one profile row, likes 121000 rev 11 unchanged, second attempt duplicate | R-11, R-1 |
-| T-40 | app/Features/Profiles/Tests/Feature/Jobs/RefreshLogContextTest.php      | puts every context key on every refresh line              | Log::listen capture, every line has the 11 keys of 08 Log schema            | R-13, R-16 |
-| T-41 | same file                                                               | never logs a secret                                       | sentinel values in cookie, signing and token config never appear in captured output | R-13 |
-| T-42 | app/Features/Workload/Tests/Feature/Actions/StartWorkloadActionTest.php | produces the same counts for the same seed                | two runs, seed 2026, N 4, M 2, W 0, sync queue: identical M-1, M-4, M-5     | R-14, R-15 |
-| T-43 | app/Features/Workload/Tests/Feature/Console/RunWorkloadCommandTest.php  | rejects options outside their range                       | dataset bad_options: busy-jobs 0, latency-max below latency-min, mode other. Non-zero exit, field named | R-15 |
+| ID   | Path                                                                     | it()                                                 | Expected                                                                                          | R-         |
+| ---- | ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------- |
+| T-38 | tests/Unit/TimeoutChainTest.php                                          | keeps the timeout chain ordered for every supervisor | I-1 to I-6 hold for each supervisor in each horizon.environments entry                            | R-12       |
+| T-39 | app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobReplayTest.php | changes nothing when a committed job runs again      | run job, commit, run identical job: one profile row, likes 121000 rev 11 unchanged, second attempt duplicate | R-11, R-1 |
+| T-40 | app/Features/Profiles/Tests/Feature/Jobs/RefreshLogContextTest.php       | puts every context key on every refresh line         | Log::listen capture, every line has the 11 keys of 08 Log schema                                  | R-13, R-16 |
+| T-41 | same file                                                                | never logs a secret on any channel                   | sentinels in cookie, signing and token config, also embedded in longer strings, never appear in the refresh log, the default log or failed_jobs.exception after a 401, an unexpected exception and a failed job | R-13 |
+| T-42 | app/Features/Workload/Tests/Feature/Actions/StartWorkloadActionTest.php  | produces the same counts for the same seed           | two runs, seed 2026, N 4, M 2, W 0, sync queue: identical M-1, M-4, M-5                           | R-14, R-15 |
+| T-43 | app/Features/Workload/Tests/Feature/Console/RunWorkloadCommandTest.php   | rejects options outside their range                  | dataset bad_options: busy-jobs 0, latency-max below latency-min, mode other. Non-zero exit, field named | R-15 |
 
 - T-39 proves the write path is idempotent. It does not prove real SIGKILL timing, reservation expiry, lock expiry under clock skew or Redis failover. T-63 covers the SIGKILL case by hand.
-
 
 ## HTTP
 

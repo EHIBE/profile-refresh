@@ -17,7 +17,7 @@ use RuntimeException;
 use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 
-final class WindowsPlaywrightServer implements PlaywrightServer
+final class StdinPlaywrightServer implements PlaywrightServer
 {
     private ?Process $process = null;
 

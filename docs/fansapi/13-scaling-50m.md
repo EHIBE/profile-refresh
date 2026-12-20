@@ -19,3 +19,18 @@
 - W is the job duration. Upstream latency dominates it. 200 ms and 1 s bracket the fake latency range and the 10 s timeout, they are not measurements.
 - Retries multiply everything. With M-2 at 1.2 the effective arrival rate is about 695 per second.
 - This local run proves nothing at this scale. 4 workers on one laptop say nothing about 579 per second.
+
+
+## What to measure
+
+| What                              | Why                                                  | Where                                         |
+| --------------------------------- | ---------------------------------------------------- | --------------------------------------------- |
+| peak arrivals per second          | the average hides due-time clustering                | count of claims per second from refresh.claimed |
+| job duration p50, p95, p99        | sets W in Little's law                               | M-8, Horizon runtime                          |
+| concurrency in use                | workers busy versus provisioned                      | Horizon processes and wait time               |
+| retry amplification               | M-2 turns 579 into more                              | M-2 per hour                                  |
+| MySQL write rate and lock waits   | the guarded UPDATE and claim take row locks          | performance_schema events_waits, Innodb_row_lock_time |
+| attempts table growth             | 50M rows a day is about a billion rows in 3 weeks    | information_schema table size                 |
+| Redis memory and ops per second   | queue plus 4 lock keys per job                       | INFO memory, INFO stats instantaneous_ops_per_sec |
+| upstream per-account limits       | a hard external ceiling no worker count fixes        | M-6, 429 rate per account                     |
+| largest accounts                  | skew decides whether isolation holds                 | profiles per account, top 20                  |

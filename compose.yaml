@@ -20,6 +20,7 @@ x-app: &app
         DB_USERNAME: '${DB_USERNAME:-sail}'
         DB_PASSWORD: '${DB_PASSWORD:-password}'
         REDIS_HOST: redis
+        QUEUE_CONNECTION: redis
         REDIS_PASSWORD: '${REDIS_PASSWORD:-sail-local-redis}'
     volumes:
         - '.:/var/www/html'

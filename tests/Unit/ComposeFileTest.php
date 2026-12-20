@@ -23,3 +23,9 @@ it('gives the app containers the same database credentials as the mysql service'
         ->and(data_get($compose, 'services.horizon.environment.DB_PASSWORD'))->toBe(data_get($compose, 'services.mysql.environment.MYSQL_PASSWORD'))
         ->and(data_get($compose, 'services.init.environment.DB_DATABASE'))->toBe(data_get($compose, 'services.mysql.environment.MYSQL_DATABASE'));
 });
+
+it('sends every container job to the redis queue horizon works', function (string $service): void {
+    $compose = Arr::wrap(Yaml::parseFile(dirname(__DIR__, 2).'/compose.yaml'));
+
+    expect(data_get($compose, ['services', $service, 'environment', 'QUEUE_CONNECTION']))->toBe('redis');
+})->with(['init', 'laravel.test', 'horizon', 'scheduler']);

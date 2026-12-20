@@ -29,9 +29,9 @@ final class StdinPlaywrightServer implements PlaywrightServer
         private readonly int $port,
     ) {}
 
-    public static function install(string $operating_system = PHP_OS_FAMILY): bool
+    public static function install(): bool
     {
-        if ($operating_system !== 'Windows' || Parallel::isWorker()) {
+        if (Parallel::isWorker()) {
             return false;
         }
 
@@ -51,7 +51,7 @@ final class StdinPlaywrightServer implements PlaywrightServer
         $this->input = new InputStream;
 
         $process = Process::fromShellCommandline(
-            sprintf('node_modules\.bin\playwright run-server --host %s --port %d --mode launchServer', $this->host, $this->port),
+            sprintf(self::command(), $this->host, $this->port),
             $this->directory,
             ['APP_URL' => sprintf('http://%s:%d', $this->host, $this->port)],
         );
@@ -89,6 +89,14 @@ final class StdinPlaywrightServer implements PlaywrightServer
         }
 
         return sprintf('%s:%d', $this->host, $this->port);
+    }
+
+    private static function command(): string
+    {
+        $binary = implode(DIRECTORY_SEPARATOR, ['.', 'node_modules', '.bin', 'playwright']);
+        $prefix = DIRECTORY_SEPARATOR === '/' ? 'exec ' : '';
+
+        return $prefix.$binary.' run-server --host %s --port %d --mode launchServer';
     }
 
     private function isRunning(): bool

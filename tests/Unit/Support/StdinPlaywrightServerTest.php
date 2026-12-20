@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 use Tests\Support\StdinPlaywrightServer;
 
-it('leaves the plugin server alone outside Windows', function (string $operating_system): void {
-    expect(StdinPlaywrightServer::install($operating_system))->toBeFalse();
-})->with(['linux' => 'Linux', 'mac' => 'Darwin']);
+it('leaves parallel workers on the server the parent started', function (): void {
+    $previous = $_SERVER['PARATEST'] ?? null;
+    $_SERVER['PARATEST'] = '1';
+
+    try {
+        expect(StdinPlaywrightServer::install())->toBeFalse();
+    } finally {
+        $_SERVER['PARATEST'] = $previous;
+    }
+});
 
 it('refuses a url before the server starts', function (): void {
     new StdinPlaywrightServer(__DIR__, '127.0.0.1', 9)->url();

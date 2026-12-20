@@ -35,10 +35,16 @@ Relative times. Absolute times are unknown for this exercise and are not invente
 
 ## Impact
 
-Filled by the build run with real output.
+Measured with the seeded workload (09 Results, run 8 broken, run 9 fixed).
 
 | Measure                                   | Broken run | Fixed run |
 | ----------------------------------------- | ---------- | --------- |
+| Completed jobs                            | 50         | 50        |
+| True successes (M-1)                      | 0          | 50        |
+| Completed minus true successes (M-4)      | 50         | 0         |
+| Profiles with wrong likes (M-5)           | 50 of 50   | 0 of 50   |
+| Upstream calls                            | 130        | 52        |
+| Upstream calls per success (M-2)          | undefined  | 1.04      |
 
 - Known without measurement: every profile refreshed after T0 in the new format lost its likes value, because the legacy write replaced it with 0.
 
@@ -87,7 +93,12 @@ Filled by the build run with real output.
 
 ## Results
 
-Filled by the build run with real output.
-
 | Metric | Broken run | Fixed run | Source |
 | ------ | ---------- | --------- | ------ |
+| M-1 true successes | 0 | 50 | workload:report, runs 8 and 9 |
+| M-2 upstream calls per success | undefined | 1.04 | workload:report |
+| M-3 oldest waiting age ms | 17000 | 50000 | workload:report |
+| M-4 completed minus true successes | 50 | 0 | workload:report |
+| M-5 profiles with wrong likes | 50 of 50 | 0 of 50 | workload:report |
+| Attempt outcomes | 50 corrupted | 50 success, 2 rate_limited, 38 cooldown_skipped | profile_refresh_attempts |
+| Recovery after SIGKILL of every worker (T-63) | not run | 50 of 50 correct, no backwards revision | run 10 |

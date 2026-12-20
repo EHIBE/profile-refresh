@@ -64,3 +64,19 @@ WHERE id = :profile_id AND (revision IS NULL OR revision < :revision)
 - Affected rows 0: read the stored revision with lockForUpdate in the same transaction. Equal: outcome Duplicate. Greater: outcome Stale.
 - Duplicate and Stale never touch likes, revision, display_name or last_succeeded_at. They set last_attempted_at, next_refresh_due_at from the stored likes, and refresh_pending_since null, so the profile is not immediately due again.
 - No read-then-write path exists. Two workers racing on the same profile serialize on the row lock and the loser sees affected rows 0.
+
+
+## Transaction boundaries
+
+| Step | Inside transaction | What                                                           |
+| ---- | ------------------ | -------------------------------------------------------------- |
+| 1    | no                 | middleware: log context, overlap lock, cooldown gate, funnel  |
+| 2    | no                 | UpstreamProfileClient::fetch, bounded by D-14 timeouts         |
+| 3    | no                 | classify and parse (pure engines)                              |
+| 4    | yes                | conditional UPDATE or failure state UPDATE                     |
+| 5    | yes                | INSERT profile_refresh_attempts row                            |
+| 6    | after commit       | ProfileRefreshSucceeded or ProfileRefreshFailed                |
+
+- RefreshProfileAction runs steps 3 to 6. It receives the UpstreamResponseData from the job, so the transaction holds no lock during network I/O.
+- One $this->database->transaction() call on the injected ConnectionInterface wraps steps 4 and 5. A failure in step 5 rolls back step 4 (T-23).
+- RefreshProfileAction carries #[RequiresAbility('profiles.refresh')] and calls ProfilesAuthorizer first. Only the system actor holds profiles.refresh (D-28).

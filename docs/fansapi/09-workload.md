@@ -38,17 +38,16 @@
 
 ## Commands
 
-| Step         | Command                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------- |
-| Broken run   | docker compose exec laravel.test php artisan workload:run --mode=legacy                 |
-| Fixed run    | docker compose exec laravel.test php artisan workload:run --mode=fixed                  |
-| Report       | docker compose exec laravel.test php artisan workload:report --last=2                   |
-| One run      | docker compose exec laravel.test php artisan workload:report --run=<id>                 |
+| Step       | Command                                                                 |
+| ---------- | ----------------------------------------------------------------------- |
+| Broken run | docker compose exec laravel.test php artisan workload:run --mode=legacy |
+| Fixed run  | docker compose exec laravel.test php artisan workload:run --mode=fixed  |
+| Report     | docker compose exec laravel.test php artisan workload:report --last=2   |
+| One run    | docker compose exec laravel.test php artisan workload:report --run=<id> |
 
 - workload:run starts the run, then samples once per second with SampleWorkloadAction until every run profile has refresh_pending_since null or --timeout passes. It prints the run id and exits 0 when finished, 1 on timeout.
-- workload:report prints the M-1 to M-5 table for each run and, with --last=2, a side-by-side comparison. --json prints the same data as JSON for the results doc.
-- The UI trigger on /workload calls the same StartWorkloadAction (14).
-
+- workload:report prints the M-1 to M-5 table for each run and, with --last=2, a side-by-side comparison. --json prints the same data as JSON for the results doc (T-80).
+- The UI trigger on /workload calls the same StartWorkloadAction (14). A UI-started run is sampled by SampleWorkloadJob, which re-dispatches itself with a 1 s delay until the run finishes. The page poll only reads counters and never writes (T-73).
 
 ## Expected output shape
 

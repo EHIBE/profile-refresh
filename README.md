@@ -150,3 +150,18 @@ Filled by the build run with real output.
 **Windows.** Use Docker Desktop with the WSL2 backend. If you edited files on Windows and setup fails with a message about `\r`, your editor changed line endings. Unzip a fresh copy, or set your editor to LF line endings. Unzipping inside your WSL home folder makes everything faster.
 
 **Setup failed.** Run `docker compose logs init` to see which step failed. Then `docker compose down -v` and `docker compose up` to start clean.
+
+
+## Where the deeper docs live
+
+Everything under docs/fansapi/ is written for AI agents and for reviewers who want the details. Start with docs/fansapi/00-index.md. The most useful ones for a human:
+
+| Doc                                     | What it covers                          |
+| --------------------------------------- | --------------------------------------- |
+| docs/fansapi/11-incident-report.md      | the postmortem                          |
+| docs/fansapi/05-refresh-pipeline.md     | parsing rules and the revision check    |
+| docs/fansapi/06-queue-retries-isolation.md | retries, timeouts and account isolation |
+| docs/fansapi/12-production-runbook.md   | the production plan in full             |
+| docs/fansapi/13-scaling-50m.md          | what 50 million refreshes a day would take |
+
+How I used AI tools is in AI.md.

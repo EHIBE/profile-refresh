@@ -26,8 +26,8 @@ final readonly class AccountCooldownGate
 
     public function handle(RefreshProfileJob $job, Closure $next): mixed
     {
-        $until = $this->cache->get(AccountCacheKeys::cooldown($job->account_id));
-        $remaining = is_int($until) ? $until - $this->clock->now()->getTimestamp() : 0;
+        $until = filter_var($this->cache->get(AccountCacheKeys::cooldown($job->account_id)), FILTER_VALIDATE_INT);
+        $remaining = $until === false ? 0 : $until - $this->clock->now()->getTimestamp();
 
         if ($remaining <= 0) {
             return $next($job);

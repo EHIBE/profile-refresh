@@ -77,3 +77,15 @@ it('caps concurrent jobs per account', function (): void {
 
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/busy-a-3'));
 });
+
+it('honours a cooldown the redis store returns as a numeric string', function (): void {
+    $busy = CustomerAccount::factory()->heavy()->create();
+    $sibling = isolationProfile($busy, 'busy-a-2');
+    Cache::forever('upstream:cooldown:'.$busy->id, (string) (app(Clock::class)->now()->getTimestamp() + 30));
+
+    $skipped = RefreshJobs::runThroughMiddleware(RefreshJobs::for($sibling));
+
+    Http::assertNothingSent();
+    expect($skipped->isReleased())->toBeTrue()
+        ->and(ProfileRefreshAttempt::query()->where('profile_id', $sibling->id)->sole()->outcome)->toBe(RefreshOutcomeEnum::CooldownSkipped);
+});

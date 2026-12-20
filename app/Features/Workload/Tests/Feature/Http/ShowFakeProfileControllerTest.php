@@ -18,7 +18,7 @@ function fakeRouteRegisteredIn(string $environment, string $driver): bool
     config(['upstream.driver' => $driver]);
     Route::setRoutes(new RouteCollection);
 
-    new WorkloadFeatureProvider(app())->boot();
+    app()->call([new WorkloadFeatureProvider(app()), 'boot']);
     Route::getRoutes()->refreshNameLookups();
 
     return Route::has('workload.fake-profile.show');

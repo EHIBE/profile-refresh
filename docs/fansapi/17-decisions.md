@@ -82,6 +82,8 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-46 | The legacy job fetches before it calls its Action, the same as the fixed job | a fetch inside the Action would put network time inside the transaction | fetch in the Action | both paths keep transactions short and take the same client | 05 |
 | D-47 | RedactSecretsProcessor is attached as a channel tap and redacts credential values plus their cookie parts of 8 or more characters | single and daily channels ignore the processors key, and a sentinel inside a cookie string must not leak | processors key, full-value match only | one class covers every channel, the stack inherits it | 08, T-41 |
 | D-48 | payload_excerpt is the redacted body cut to 512 bytes on a UTF-8 boundary with invalid bytes scrubbed, on failure outcomes only | a non UTF-8 body made MySQL reject the insert and roll back the refresh | raw cut | hostile bytes never fail a refresh, successes keep no excerpt | 03, 08 |
+| D-49 | completed_jobs counts the Profiles RefreshJobCompleted event, which each refresh job dispatches when it ends without a release or failure | Workload may not import Profiles Jobs, so a Queue::after callback cannot tell refresh jobs or their account apart | Queue::after with payload unserialize | the counter works on sync and Redis alike and stays within the FeatureMap | 08, 09 |
+| D-50 | The fake scenario pointer moves to workload:fake:active and the run lock takes workload:active | a Redis lock and a cache item with one name share a key | one key for both | the lock and the pointer never collide | 09 |
 
 
 ## Risks

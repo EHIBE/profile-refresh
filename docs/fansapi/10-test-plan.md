@@ -102,17 +102,17 @@ Path app/Features/Profiles/Tests/Unit/BackoffEngineTest.php
 
 Path app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php. Start state madison420ivy likes 120000 revision 10, last_succeeded_at T0.
 
-| ID   | it()                                                       | Input                                                   | Expected                                                                          | R-        |
-| ---- | ---------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- | --------- |
-| T-19 | applies the new format with a higher revision              | new_format_rev11.json                                   | likes 121000, revision 11, last_succeeded_at now, attempt success                 | R-1       |
-| T-20 | keeps stored data on every failure                         | dataset refresh_failures: 429, 500 empty, timeout, missing_likes.json, 404 | likes 120000, revision 10, last_succeeded_at T0, last_failed_at now, last_failure_code set, attempt with the outcome | R-3, R-6 |
-| T-21 | records stale and keeps the newer revision                 | start 121000 rev 11, then old_format_rev10.json         | likes 121000, revision 11, attempt stale                                          | R-4       |
-| T-22 | records a duplicate for an equal revision                  | old_format_rev10.json                                   | row unchanged except last_attempted_at and next_refresh_due_at, attempt duplicate | R-4       |
-| T-23 | rolls back the profile write when the attempt insert fails | new_format_rev11.json, ProfileRefreshAttempt creating listener throws | likes 120000, revision 10, no attempt row, exception surfaced         | R-6       |
-| T-24 | refuses a user actor                                       | dataset refused_actors: ActorData::user(1) for RefreshProfileAction and ClaimDueProfilesAction | ForbiddenException through Tests\Support\Thrown, no write | R-4 |
+| ID   | it()                                                       | Input                                                                      | Expected                                                                          | R-       |
+| ---- | ---------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------- |
+| T-19 | applies the new format with a higher revision              | new_format_rev11.json                                                      | likes 121000, revision 11, last_succeeded_at now, attempt success                 | R-1      |
+| T-20 | keeps stored data on every failure                         | dataset refresh_failures: 429, 500 empty, timeout, missing_likes.json, 404 | likes 120000, revision 10, last_succeeded_at T0, last_failed_at now, last_failure_code from 03 FailureCodeEnum or ParseFailureEnum, attempt with the outcome | R-3, R-6 |
+| T-21 | records stale and keeps the newer revision                 | start 121000 rev 11, then old_format_rev10.json                            | likes 121000, revision 11, attempt stale                                          | R-4      |
+| T-22 | records a duplicate for an equal revision                  | old_format_rev10.json                                                      | row unchanged except last_attempted_at and next_refresh_due_at, attempt duplicate | R-4      |
+| T-23 | rolls back the profile write when the attempt insert fails | new_format_rev11.json, ProfileRefreshAttempt creating listener throws      | likes 120000, revision 10, no attempt row, exception surfaced                     | R-6      |
+| T-24 | refuses user and guest actors                              | dataset refused_actors: ActorData::user(1), ActorData::guest()             | ForbiddenException through Tests\Support\Thrown, no write                         | R-4      |
 
 - T-20 also asserts ProfileRefreshFailed is dispatched after commit with Event::fake([ProfileRefreshFailed::class]).
-
+- Refusals for the other system-only Actions live in T-74, so each ticket can add its rows without touching this file.
 
 ## Duplicates
 

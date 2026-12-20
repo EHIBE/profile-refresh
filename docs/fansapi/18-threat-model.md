@@ -42,3 +42,58 @@
 | AB-10 | LAN host reaches MySQL or Redis            | ports bound to 127.0.0.1, Redis unpublished with requirepass (D-37)       | T-64             |
 | AB-11 | Horizon opened outside the gate             | local shortcut removed from HorizonServiceProvider, gate decides alone    | T-52, T-65       |
 | AB-12 | workload run sent to a real platform or to real profiles | StartWorkloadAction refuses unless driver fake and env local or testing. Mode scoped to run accounts (D-36) | T-67 |
+
+
+## OWASP Top 10:2025
+
+### A01 Broken Access Control
+
+- Deny by default. Every entry point names its ability, Authorizer and Access constant.
+
+| Entry point                  | RequiresAbility on the Action | Authorizer         | Access constant          |
+| ---------------------------- | ----------------------------- | ------------------ | ------------------------ |
+| ListProfilesController       | profiles.view                 | ProfilesAuthorizer | ProfilesAccess::VIEW     |
+| ShowProfileController        | profiles.view                 | ProfilesAuthorizer | ProfilesAccess::VIEW     |
+| RefreshProfileJob            | profiles.refresh              | ProfilesAuthorizer | ProfilesAccess::REFRESH  |
+| DispatchDueProfilesCommand   | profiles.refresh              | ProfilesAuthorizer | ProfilesAccess::REFRESH  |
+| CooldownAccountCommand       | profiles.manage               | ProfilesAuthorizer | ProfilesAccess::MANAGE   |
+| ProbeUpstreamCommand         | upstream.probe                | UpstreamAuthorizer | UpstreamAccess::PROBE    |
+| ShowFakeProfileController    | workload.fake                 | WorkloadAuthorizer | WorkloadAccess::FAKE     |
+| ShowWorkloadController       | workload.view                 | WorkloadAuthorizer | WorkloadAccess::VIEW     |
+| StartWorkloadController      | workload.run                  | WorkloadAuthorizer | WorkloadAccess::RUN      |
+| RunWorkloadCommand           | workload.run                  | WorkloadAuthorizer | WorkloadAccess::RUN      |
+
+- The page Actions read through Queries, so the ability sits on a thin read Action per page (ListProfilesAction, ShowProfileAction, ShowWorkloadAction, planned in PRF-12) to keep the RequiresAbility rule.
+- Workload trigger and Horizon are local only by ability and gate, never by hiding a button (T-47, T-52). HorizonServiceProvider overrides authorization() so the framework local shortcut is gone and only viewHorizon decides (T-65).
+- Policies decide on ActorKindEnum. A guest is never treated as system (D-38, T-66). Every system-only Action refuses user and guest (T-74).
+- Every feature route has an AccessMatrix row, guest routes included (T-56).
+- Outbound requests go only to upstream.allowed_hosts, https only outside local and testing. The username is validated before it enters a URL. Redirects are not followed (T-58, T-59).
+
+### A02 Security Misconfiguration
+
+- APP_DEBUG false in every documented non-local env. .env.example ships APP_DEBUG true only with APP_ENV local.
+- Fake upstream routes register only when app.env is local or testing (T-51).
+- The existing SecurityHeaders middleware stays the only caller of Vite::useCspNonce. Everything else reads Vite::cspNonce(). Dev server origins are added only when app.env is local (T-68).
+- Published ports bound to 127.0.0.1, Redis unpublished with requirepass (D-37, T-64).
+- zend.exception_ignore_args On in the Docker php.ini.
+- TrustProxies stays explicit: no proxy is trusted unless a deploy names it, so X-Forwarded-For cannot spoof the limiter key.
+
+### A03 Software Supply Chain Failures
+
+- Every planned package is listed with its reason and marked needs approval: 00 Resolved versions, 14 Packages to approve.
+- composer.lock and package-lock.json stay committed. composer audit and npm audit --omit=dev are on the 19 checklist.
+- .npmrc already ignores install scripts. npm run prepare stays a manual step.
+
+### A04 Cryptographic Failures
+
+- Upstream credentials come only from env through config/upstream.php. If ever stored, the column uses the encrypted cast.
+- Payload fingerprints use sha256.
+
+### A05 Injection
+
+- Upstream JSON is untrusted. Shape and types are validated before use (05 Parser rules).
+- No dangerouslySetInnerHTML. Upstream text renders as React text.
+- Eloquent and the query builder with bindings only. RawSqlTest stays green.
+- The username never reaches a shell or a file path. In logs it is escaped by the JSON formatter.
+- Fillable allowlists on every model (03). HygieneTest bans $guarded, Model::unguard and ->all() in app/Features (T-71).
+- The Inertia page object escapes < and > so upstream text cannot close its script block (T-69).

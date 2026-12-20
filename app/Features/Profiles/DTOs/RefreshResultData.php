@@ -14,5 +14,6 @@ final readonly class RefreshResultData
         public ?int $retry_after_seconds,
         public int $prior_same_outcome_count = 0,
         public int $transient_count = 0,
+        public ?int $revision_seen = null,
     ) {}
 }

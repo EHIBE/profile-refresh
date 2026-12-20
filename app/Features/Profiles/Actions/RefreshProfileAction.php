@@ -85,6 +85,7 @@ final readonly class RefreshProfileAction
                 $input->response->retry_after_seconds,
                 $this->countAttempts($profile, $input->job_uuid, [$outcome]) - 1,
                 $this->countAttempts($profile, $input->job_uuid, self::TRANSIENT_OUTCOMES),
+                $parsed?->revision,
             );
         });
     }

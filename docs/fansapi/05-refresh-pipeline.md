@@ -80,3 +80,25 @@ WHERE id = :profile_id AND (revision IS NULL OR revision < :revision)
 - RefreshProfileAction runs steps 3 to 6. It receives the UpstreamResponseData from the job, so the transaction holds no lock during network I/O.
 - One $this->database->transaction() call on the injected ConnectionInterface wraps steps 4 and 5. A failure in step 5 rolls back step 4 (T-23).
 - RefreshProfileAction carries #[RequiresAbility('profiles.refresh')] and calls ProfilesAuthorizer first. Only the system actor holds profiles.refresh (D-28).
+
+
+## State transitions
+
+Columns not listed in a row stay unchanged. now comes from the injected Clock.
+
+| Outcome          | likes, revision, display_name | last_attempted_at | last_succeeded_at | last_failed_at, last_failure_code, last_failure_detail | consecutive_failures | next_refresh_due_at          | refresh_pending_since | Attempt row |
+| ---------------- | ----------------------------- | ----------------- | ----------------- | ------------------------------------------------------ | -------------------- | ---------------------------- | --------------------- | ----------- |
+| Success          | new values                    | now               | now               | unchanged                                              | 0                    | RefreshIntervalEngine        | null                  | success     |
+| Duplicate        | unchanged                     | now               | unchanged         | unchanged                                              | unchanged            | interval from stored likes   | null                  | duplicate   |
+| Stale            | unchanged                     | now               | unchanged         | unchanged                                              | unchanged            | interval from stored likes   | null                  | stale       |
+| RateLimited      | unchanged                     | now               | unchanged         | now, rate_limited, Retry-After value                   | plus 1               | unchanged                    | kept, job releases    | rate_limited |
+| ServerError      | unchanged                     | now               | unchanged         | now, http_<status>, excerpt                            | plus 1               | unchanged                    | kept, job releases    | server_error |
+| Timeout          | unchanged                     | now               | unchanged         | now, timeout, connect or read                          | plus 1               | unchanged                    | kept, job releases    | timeout     |
+| Malformed        | unchanged                     | now               | unchanged         | now, ParseFailureEnum value, excerpt                   | plus 1               | now plus 3600 s (D-19)       | null                  | malformed   |
+| Permanent        | unchanged                     | now               | unchanged         | now, http_<status>                                     | plus 1               | now plus 3600 s (D-19)       | null                  | permanent   |
+| CooldownSkipped  | unchanged                     | unchanged         | unchanged         | unchanged                                              | unchanged            | unchanged                    | kept, job releases    | cooldown_skipped |
+| Budget exhausted | unchanged                     | unchanged         | unchanged         | now, retry_exhausted                                   | unchanged            | now plus 3600 s (D-19)       | null                  | none (FinalizeFailedRefreshAction) |
+
+- A failure never writes likes or revision (18 A10).
+- last_failure_* columns keep the last failure as history after a later success. Status uses consecutive_failures, not last_failure_code (14 Status badges).
+- CooldownSkipped writes only the attempt row. The profile row is not touched because no upstream call happened.

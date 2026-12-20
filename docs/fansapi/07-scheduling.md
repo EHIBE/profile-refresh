@@ -62,3 +62,22 @@ WHERE id = :id
 | Revision guard                 | a duplicate that still runs changing data   |
 
 - Job selection by config refresh.handler: fixed dispatches RefreshProfileJob, legacy dispatches LegacyRefreshProfileJob (D-24).
+
+
+## Scheduler command
+
+| Item       | Value                                                        |
+| ---------- | ------------------------------------------------------------ |
+| Command    | php artisan profiles:dispatch-due                            |
+| Class      | App\Features\Profiles\Console\DispatchDueProfilesCommand     |
+| Schedule   | everyMinute, withoutOverlapping, onOneServer                 |
+| Registered | ProfilesFeatureProvider boot()                               |
+| Output     | one line: claimed N, skipped M, reclaimed K                  |
+| Docker     | scheduler service runs php artisan schedule:work (15)       |
+
+## Idempotent rerun
+
+- Run 1 claims every due profile and sets refresh_pending_since.
+- Run 2 before any job finishes finds no row with refresh_pending_since null that is due. It claims 0 and dispatches 0 (R-8, T-30).
+- After a job finishes, refresh_pending_since is null again and next_refresh_due_at is in the future, so run 3 also claims 0 until the interval passes.
+- The scheduler never needs to know which jobs are in the queue. The profile row is the source of truth.

@@ -61,3 +61,16 @@ docker compose exec laravel.test php artisan test --compact --parallel
 ```
 
 You should see every test pass, with a summary line at the end that counts passed tests and shows zero failures.
+
+
+## The failure in plain words
+
+Here is what people saw. Profiles showed old or zero like counts. The queue dashboard said every job completed. The oldest job in the queue kept getting older. One busy customer account seemed to slow everyone down. And nobody had deployed anything.
+
+Here is what was really going on, in three parts.
+
+1. The upstream changed its format. Likes used to sit at the top of the response. They moved inside a `profile` section. That change happened on their side, which is why no deployment was involved.
+2. The old handler looked for likes at the top, did not find them, and quietly used 0. Then it reported success. So a format change turned into data loss, and the success counter kept climbing.
+3. When the upstream said "slow down" (HTTP 429) or failed (HTTP 500), the old code retried right away, again and again, with no limit per customer. One rate-limited account kept workers busy and everyone else waited.
+
+The scary part is the combination. Success numbers went up while the stored data got worse. Nothing looked broken from the dashboard.

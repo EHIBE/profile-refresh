@@ -16,7 +16,7 @@ it('hides Horizon outside local', function (string $environment): void {
     Environment::use($environment);
 
     get('/horizon')->assertForbidden();
-})->with('non_local_envs');
+})->with(Environment::nonLocal());
 
 it('decides Horizon access only through the gate', function (): void {
     Environment::use('local');

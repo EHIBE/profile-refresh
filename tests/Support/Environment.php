@@ -11,4 +11,16 @@ final class Environment
         app()->detectEnvironment(fn (): string => $environment);
         config(['app.env' => $environment]);
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function nonLocal(): array
+    {
+        return [
+            'production' => 'production',
+            'staging' => 'staging',
+            'empty' => '',
+        ];
+    }
 }

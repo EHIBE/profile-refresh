@@ -2,7 +2,11 @@
     "permissions": {
         "deny": [
             "Read(./.env)",
-            "Read(./.env.*)",
+            "Read(./.env.backup)",
+            "Read(./.env.production)",
+            "Read(./.env.local)",
+            "Read(./.env.testing)",
+            "Read(./.env.staging)",
             "Read(./vendor/**)",
             "Read(./node_modules/**)"
         ]

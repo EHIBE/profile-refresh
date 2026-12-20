@@ -74,3 +74,16 @@ it('lets revision 10 overwrite revision 11', function (): void {
         ->and($profile->revision)->toBe(10)
         ->and(ProfileRefreshAttempt::query()->where('profile_id', $profile->id)->sole()->outcome)->toBe(RefreshOutcomeEnum::Corrupted);
 });
+
+it('schedules the next refresh like any success so the scheduler does not reclaim it at once', function (int $likes_fixture_status, string $fixture, int $expected_interval_hours): void {
+    Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body($fixture), $likes_fixture_status)]);
+    $profile = Profile::factory()->neverSucceeded()->pending()->create(['username' => 'madison420ivy']);
+
+    runLegacyRefresh($profile);
+
+    expect($profile->refresh()->next_refresh_due_at?->toIso8601ZuluString())
+        ->toBe(app(Clock::class)->now()->addHours($expected_interval_hours)->toIso8601ZuluString());
+})->with([
+    'popular old format likes refresh daily' => [200, 'old_format_rev10.json', 24],
+    'zero written for the new format waits 72 hours' => [200, 'new_format_rev11.json', 72],
+]);

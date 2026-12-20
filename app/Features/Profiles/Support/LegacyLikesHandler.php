@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Features\Profiles\Support;
 
+use App\Features\Profiles\Actions\Engines\RefreshIntervalEngine;
+use App\Features\Profiles\DTOs\RefreshIntervalInput;
 use App\Features\Profiles\Models\Profile;
 use App\Features\Upstream\DTOs\UpstreamResponseData;
 use App\Shared\Core\Clock;
 
 final readonly class LegacyLikesHandler
 {
-    public function __construct(private Clock $clock) {}
+    public function __construct(
+        private Clock $clock,
+        private RefreshIntervalEngine $intervals,
+    ) {}
 
     public function handle(Profile $profile, UpstreamResponseData $response): int
     {
@@ -25,6 +30,7 @@ final readonly class LegacyLikesHandler
             'revision' => is_int($revision) ? $revision : null,
             'last_attempted_at' => $now,
             'last_succeeded_at' => $now,
+            'next_refresh_due_at' => $now->addSeconds($this->intervals->execute(new RefreshIntervalInput($written_likes, $now->getTimestamp()))->interval_seconds),
             'refresh_pending_since' => null,
         ]);
 

@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\WindowsPlaywrightServer;
 use Tests\TestCase;
 
 require_once __DIR__.'/Support/Expectations.php';
+
+WindowsPlaywrightServer::install();
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)

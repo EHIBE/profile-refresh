@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Workload\Models;
 
 use App\Features\Workload\Enums\WorkloadModeEnum;
+use Carbon\CarbonImmutable;
 use Database\Factories\WorkloadRunFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -13,7 +14,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property int $id
  * @property WorkloadModeEnum $mode
+ * @property int $seed
+ * @property int $busy_jobs
+ * @property int $calm_profiles
+ * @property int $rate_limit_seconds
+ * @property int $latency_min_ms
+ * @property int $latency_max_ms
+ * @property int $workers
+ * @property int $busy_account_id
+ * @property int $calm_account_id
+ * @property int $completed_jobs
+ * @property int $upstream_calls
+ * @property CarbonImmutable $started_at
+ * @property CarbonImmutable|null $finished_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read Collection<int, WorkloadSample> $samples
  * @property-read int|null $samples_count
  *
@@ -21,6 +38,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun query()
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereBusyAccountId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereBusyJobs($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereCalmAccountId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereCalmProfiles($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereCompletedJobs($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereFinishedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereLatencyMaxMs($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereLatencyMinMs($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereMode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereRateLimitSeconds($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereSeed($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereStartedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereUpstreamCalls($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|WorkloadRun whereWorkers($value)
  *
  * @mixin \Eloquent
  */

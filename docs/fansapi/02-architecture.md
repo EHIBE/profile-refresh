@@ -134,3 +134,50 @@ Paths are relative to app/Features/<Slice>/. Every class is final. Actions are f
 - prf-workload is a new limiter constant on App\Shared\Http\RateLimiters, built the same way as prf-api.
 - The fake upstream route has no ability because it stands in for a third party. It is never registered outside local and testing (T-51).
 - Horizon serves /horizon behind viewHorizon (D-28).
+
+
+## Sequences
+
+### Page request
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant C as ListProfilesController
+    participant R as ListProfilesRequest
+    participant A as ProfilesAuthorizer
+    participant Q as ProfileListQuery
+    B->>C: GET /profiles?q=madison
+    C->>R: validate, toData()
+    C->>A: authorize profiles.view
+    A-->>C: allowed or ForbiddenException
+    C->>Q: execute(search data)
+    Q-->>C: list of ProfileListItemData
+    C-->>B: Inertia Profiles/Index props
+```
+
+### Refresh job
+
+```mermaid
+sequenceDiagram
+    participant S as DispatchDueProfilesCommand
+    participant CL as ClaimDueProfilesAction
+    participant J as RefreshProfileJob
+    participant MW as Job middleware
+    participant U as UpstreamProfileClient
+    participant RA as RefreshProfileAction
+    participant DB as MySQL
+    S->>CL: execute(system actor)
+    CL->>DB: UPDATE profiles SET refresh_pending_since WHERE unclaimed and due
+    CL->>J: dispatch per claimed id
+    J->>MW: RefreshLogContext, WithoutOverlapping, AccountCooldownGate, AccountConcurrencyFunnel
+    MW->>U: fetch(username)
+    U-->>MW: UpstreamResponseData
+    MW->>RA: execute(system actor, RefreshProfileData)
+    RA->>DB: transaction: conditional UPDATE, INSERT attempt
+    RA-->>J: RefreshResultData
+    J-->>J: release with BackoffEngine delay, fail, or finish
+```
+
+- Middleware order is fixed: log context first so every later line carries it, overlap lock before the cooldown check, funnel last so a slot is held only around the HTTP call.
+- The HTTP call happens in RefreshProfileJob handle() between the middleware and the Action. The Action never performs I/O to the upstream, which keeps the transaction short.

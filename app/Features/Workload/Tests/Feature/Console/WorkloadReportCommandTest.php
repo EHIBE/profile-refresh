@@ -22,20 +22,20 @@ beforeEach(function (): void {
     app()->instance(Clock::class, FrozenClock::at('2026-12-20 10:00:00'));
 
     $truth = fn (string $username): int => new FakeProfileEngine()->execute(new FakeProfileInput($username, 2026, 1, PayloadFormatEnum::New, 0, 0))->likes;
-    $busy = CustomerAccountFactory::new()->create();
-    $calm = CustomerAccountFactory::new()->create();
+    $busy = CustomerAccountFactory::new()->createOne();
+    $calm = CustomerAccountFactory::new()->createOne();
     $this->legacy = WorkloadRun::factory()->legacy()->finished(completed_jobs: 5, upstream_calls: 9)->create(['busy_account_id' => $busy->id, 'calm_account_id' => $calm->id]);
-    $right = ProfileFactory::new()->for($calm, 'account')->succeeded($truth('calm-r1-1'), 1)->create(['username' => 'calm-r1-1']);
-    ProfileFactory::new()->for($busy, 'account')->succeeded(0, 1)->create(['username' => 'busy-r1-1']);
-    ProfileRefreshAttemptFactory::new()->for($right, 'profile')->outcome(RefreshOutcomeEnum::Success)->create();
-    ProfileRefreshAttemptFactory::new()->for($right, 'profile')->outcome(RefreshOutcomeEnum::Success)->create();
-    ProfileRefreshAttemptFactory::new()->for($right, 'profile')->outcome(RefreshOutcomeEnum::Success)->create();
+    $right = ProfileFactory::new()->for($calm, 'account')->succeeded($truth('calm-r1-1'), 1)->createOne(['username' => 'calm-r1-1']);
+    ProfileFactory::new()->for($busy, 'account')->succeeded(0, 1)->createOne(['username' => 'busy-r1-1']);
+    ProfileRefreshAttemptFactory::new()->for($right, 'profile')->outcome(RefreshOutcomeEnum::Success)->createOne();
+    ProfileRefreshAttemptFactory::new()->for($right, 'profile')->outcome(RefreshOutcomeEnum::Success)->createOne();
+    ProfileRefreshAttemptFactory::new()->for($right, 'profile')->outcome(RefreshOutcomeEnum::Success)->createOne();
     WorkloadSample::factory()->for($this->legacy, 'run')->create(['oldest_pending_age_ms' => 4000]);
     WorkloadSample::factory()->for($this->legacy, 'run')->create(['oldest_pending_age_ms' => 12000]);
 
     $this->fixed = WorkloadRun::factory()->finished(completed_jobs: 0, upstream_calls: 0)->create([
-        'busy_account_id' => CustomerAccountFactory::new()->create()->id,
-        'calm_account_id' => CustomerAccountFactory::new()->create()->id,
+        'busy_account_id' => CustomerAccountFactory::new()->createOne()->id,
+        'calm_account_id' => CustomerAccountFactory::new()->createOne()->id,
     ]);
 });
 
@@ -54,7 +54,7 @@ it('prints M-1 to M-5 for both modes', function (): void {
 });
 
 it('prints the same data as JSON with exact keys', function (): void {
-    Console::pending('workload:report', ['--run' => (string) $this->legacy->id, '--json' => true])->assertSuccessful()->run();
+    expect(Artisan::call('workload:report', ['--run' => (string) $this->legacy->id, '--json' => true]))->toBe(0);
 
     $reports = json_decode(Artisan::output(), true, 8, JSON_THROW_ON_ERROR);
 

@@ -57,7 +57,7 @@ it('produces the same counts for the same seed', function (): void {
 });
 
 it('scopes the run mode to the run accounts', function (): void {
-    $other = ProfileFactory::new()->dueNow()->create();
+    $other = ProfileFactory::new()->dueNow()->createOne();
 
     finishedReport(startRun(WorkloadModeEnum::Legacy));
 

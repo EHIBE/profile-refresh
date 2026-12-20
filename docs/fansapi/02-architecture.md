@@ -88,3 +88,33 @@ Paths are relative to app/Features/<Slice>/. Every class is final. Actions are f
 | Http          | ListProfilesController, ShowProfileController, ListProfilesRequest | Inertia pages (14)                                 |
 | Console       | DispatchDueProfilesCommand              | profiles:dispatch-due, scheduled every minute                                 |
 | Providers     | ProfilesFeatureProvider                 | policy, routes, command, listener, schedule, Contracts binding               |
+
+
+### Workload
+
+| Layer     | Class                                           | Role                                                              |
+| --------- | ----------------------------------------------- | ----------------------------------------------------------------- |
+| Models    | WorkloadRun, WorkloadSample                     | run parameters and the per-second M-3 samples (03)                |
+| Actions   | StartWorkloadAction                             | validate parameters, create run, register profiles, set scenario, claim |
+| Actions   | SampleWorkloadAction                            | one M-3 sample and the completed-job counter for the active run   |
+| Actions   | BuildWorkloadReportAction                       | M-1 to M-5 through Profiles Contracts/RefreshMetricsQuery         |
+| Actions   | RenderFakeProfileAction                         | fake upstream response for a username under the active scenario  |
+| Engines   | Actions/Engines/FakeProfileEngine               | deterministic synthetic payload from seed and username            |
+| Support   | WorkloadAuthorizer                              | Gate::forUser($actor), throws ForbiddenException on deny          |
+| Support   | FakeScenarioStore                               | reads and writes the scenario in the redis cache store            |
+| DTOs      | StartWorkloadData, WorkloadRunData, WorkloadReportData, FakeScenarioData, WorkloadCountersData | final readonly |
+| Enums     | WorkloadModeEnum                                | Legacy legacy, Fixed fixed                                        |
+| Policies  | WorkloadAccess, WorkloadPolicy                  | constants VIEW workload.view, RUN workload.run                    |
+| Http      | ShowWorkloadController, StartWorkloadController, ShowFakeProfileController, StartWorkloadRequest | pages, trigger, fake upstream |
+| Console   | RunWorkloadCommand, WorkloadReportCommand       | workload:run, workload:report                                     |
+| Providers | WorkloadFeatureProvider                         | policy, routes (fake routes local or testing only), commands, Queue::after counter |
+
+### Shared and app
+
+| Path                                               | Role                                                    |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| app/Shared/Http/Middleware/HandleInertiaRequests.php | Inertia root view, shared props, CSP nonce passthrough |
+| app/Providers/HorizonServiceProvider.php           | published by horizon:install, viewHorizon gate local only |
+| resources/views/app.blade.php                      | Inertia root template with @vite and the CSP nonce       |
+| resources/js/Pages/Profiles/Index.tsx, Show.tsx, Workload/Show.tsx | React pages (14)                          |
+| config/upstream.php, config/refresh.php, config/workload.php | D- values. env() only here                     |

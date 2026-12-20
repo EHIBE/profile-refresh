@@ -60,3 +60,45 @@ Full synthetic profile shape. Only username, name, likes and revision are kept (
 
 - In the new format every non-revision field sits under profile. revision stays at the top level in both formats.
 - The drift from old to new is C-1. Nothing else in the shape changed.
+
+
+## Fixture catalogue
+
+Path tests/Fixtures/upstream/. Every value is synthetic except the target handle madison420ivy.
+
+| File                      | Status | Headers           | Body summary                                       | Expected outcome | Tests |
+| ------------------------- | ------ | ----------------- | -------------------------------------------------- | ---------------- | ----- |
+| old_format_rev10.json     | 200    | none              | likes 120000 top level, revision 10                | Success          | T-1, T-6, T-19 |
+| new_format_rev11.json     | 200    | none              | profile.likes 121000, revision 11                  | Success          | T-2, T-7, T-19 |
+| zero_likes.json           | 200    | none              | profile.likes 0, revision 12                       | Success          | T-8   |
+| missing_likes.json        | 200    | none              | no likes anywhere, revision 12                     | Malformed likes_missing | T-10 |
+| negative_likes.json       | 200    | none              | profile.likes -5, revision 12                      | Malformed likes_negative | T-10 |
+| string_likes.json         | 200    | none              | profile.likes "121000", revision 12                | Malformed likes_not_integer | T-10 |
+| float_likes.json          | 200    | none              | profile.likes 121000.5, revision 12                | Malformed likes_not_integer | T-10 |
+| both_formats_conflict.json | 200   | none              | likes 120000 and profile.likes 121000, revision 12 | Malformed likes_conflict | T-10 |
+| not_json.txt              | 200    | none              | the text upstream unavailable                      | Malformed not_json | T-16 |
+| empty_body.txt            | 500    | none              | zero bytes                                         | ServerError      | T-4, T-20 |
+| oversized.json            | 200    | none              | valid JSON padded past 65536 bytes                 | Malformed body_too_large | T-11 |
+
+Inline Http::fake responses cover the rest, no file needed:
+
+| Case                    | Status | Headers          | Expected outcome |
+| ----------------------- | ------ | ---------------- | ---------------- |
+| rate limited bare       | 429    | none             | RateLimited      |
+| rate limited with hint  | 429    | Retry-After 30   | RateLimited      |
+| server error with body  | 503    | none             | ServerError      |
+| connect timeout         | none   | ConnectionException | Timeout       |
+| not found               | 404    | none             | Permanent        |
+| gone                    | 410    | none             | Permanent        |
+| unauthorized            | 401    | none             | Permanent        |
+| forbidden               | 403    | none             | Permanent        |
+| redirect                | 302    | Location elsewhere | Malformed redirect_refused |
+| top-level JSON list     | 200    | none             | Malformed not_object |
+| null likes              | 200    | none             | Malformed likes_missing |
+| boolean likes           | 200    | none             | Malformed likes_not_integer |
+| revision missing        | 200    | none             | Malformed revision_missing |
+| revision 0              | 200    | none             | Malformed revision_not_positive |
+| revision string         | 200    | none             | Malformed revision_not_integer |
+| username mismatch       | 200    | none             | Malformed username_mismatch |
+
+- Fixtures load through a tests/Support helper UpstreamFixtures::body(string $file) so tests never hand-build JSON for the catalogued cases.

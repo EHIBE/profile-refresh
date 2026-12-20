@@ -73,3 +73,34 @@ Acceptance checks are testable. Owner doc holds the detail. Tests live in 10-tes
 | R-8  | Dispatch only due profiles and make a rerun dispatch nothing new            | second scheduler run dispatches 0 jobs                                           | 07        | T-29 to T-31     |
 | R-16 | Keep memory low per refresh                                                 | body capped at D-7, no raw payload stored, peak memory logged per attempt        | 05        | T-11, T-40       |
 | R-22 | Document a real OnlyFans client adapter, disabled by default                | driver defaults to fake. The real client refuses to run without opt-in           | 04        | T-59             |
+
+
+### Queue recovery, retry, isolation (15)
+
+| ID   | Requirement                                                     | Acceptance check                                                                         | Owner doc | Tests              |
+| ---- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------- | ------------------ |
+| R-9  | Classify upstream outcomes and retry only what retrying can fix | 429, 5xx and timeout release with backoff. Malformed and permanent fail without retry    | 06        | T-32, T-33, T-35, T-36 |
+| R-10 | Stop one busy account from delaying others                      | a cooled account makes no HTTP call while the other account still refreshes              | 06        | T-34, T-37         |
+| R-11 | Survive a lost ack or a worker crash without corrupting data     | the same job run twice after commit gives one row, unchanged data, a duplicate attempt   | 06        | T-39, T-63         |
+| R-12 | Keep timeouts ordered so a job is never processed twice by expiry | HTTP total below job timeout below supervisor timeout below retry_after minus 5 s        | 06        | T-38               |
+
+### Observability, scaling, explanation (15)
+
+| ID   | Requirement                                                      | Acceptance check                                                                     | Owner doc | Tests      |
+| ---- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------- | ---------- |
+| R-13 | Let an operator follow one profile through failure and recovery  | every refresh log line carries the context keys in 08. No secret value is logged      | 08        | T-40, T-41 |
+| R-14 | Measure broken and fixed runs with the same metrics              | workload:report prints M-1 to M-5 for both modes                                     | 08        | T-42       |
+| R-15 | Reproduce the incident with a seeded two-account workload        | the same seed twice gives the same counts                                            | 09        | T-42, T-43 |
+| R-17 | Explain what it takes to run 50M refreshes per day               | 13-scaling-50m.md names the measurements, bottleneck, evidence and first change      | 13        | none (doc) |
+| R-18 | Give a production plan                                           | 12-production-runbook.md holds first 15 minutes, rollout, rollback thresholds, verification | 12  | none (doc) |
+| R-23 | Explain the failure and the fix                                  | 11-incident-report.md and README.md cover C-1 to C-3 and the fix                     | 11        | none (doc) |
+
+### Delivery (unweighted)
+
+| ID   | Requirement                                               | Acceptance check                                                          | Owner doc | Tests            |
+| ---- | --------------------------------------------------------- | ------------------------------------------------------------------------- | --------- | ---------------- |
+| R-19 | Show profiles with search and status in a UI              | index, detail and workload pages render with no console errors on mobile | 14        | T-44 to T-50, T-53 to T-55, T-60 |
+| R-20 | Start everything with Docker only                         | unzip, cd, docker compose up brings the app and Horizon up               | 15        | T-56, T-57 (gates stay green) |
+| R-21 | Submit README.md, AI.md and Firstname_Lastname.zip        | 19-submission.md checklist passes                                          | 19        | none (checklist) |
+
+- Doc-only R- (R-17, R-18, R-21, R-23) are checked by the 6. VERIFY step and the prf-reviewer pass, not by Pest.

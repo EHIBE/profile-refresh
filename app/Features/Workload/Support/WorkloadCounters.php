@@ -79,9 +79,9 @@ final readonly class WorkloadCounters
 
     private function integer(string $key): int
     {
-        $value = $this->cache->get($key);
+        $value = filter_var($this->cache->get($key), FILTER_VALIDATE_INT);
 
-        return is_int($value) ? $value : 0;
+        return $value === false ? 0 : $value;
     }
 
     private function lock(int $seconds): Lock

@@ -55,3 +55,34 @@
 - Rule: a fact lives in exactly one doc. Other docs cite it by ID.
 - Rule: a conflict between a doc and CLAUDE.md is resolved in favour of CLAUDE.md, then the doc is fixed.
 - Rule: a doc that names a class, config key or command not in CLAUDE.md lists it as planned in 16-build-plan.md.
+
+
+## Resolved versions
+
+Resolved on 2026-12-20 with composer show, composer show --available, npm view and docker manifest inspect.
+
+| Package or image          | Installed | Latest stable | Status         |
+| ------------------------- | --------- | ------------- | -------------- |
+| php                       | 8.5.14    | 8.5.14        | installed      |
+| laravel/framework         | 13.48.0   | 13.48.0       | installed      |
+| laravel/horizon           | none      | 5.52.0        | needs approval |
+| laravel/scout             | none      | 11.11.0       | needs approval |
+| inertiajs/inertia-laravel | none      | 3.8.0         | needs approval |
+| laravel/sail              | none      | 1.72.0        | needs approval |
+| @inertiajs/react          | none      | 3.12.0        | needs approval |
+| @inertiajs/vite           | none      | 3.12.0        | needs approval |
+| react                     | none      | 19.3.1        | needs approval |
+| react-dom                 | none      | 19.3.1        | needs approval |
+| @types/react              | none      | 19.3.4        | needs approval |
+| @types/react-dom          | none      | 19.3.0        | needs approval |
+| @vitejs/plugin-react      | none      | 6.3.1         | needs approval |
+| typescript                | none      | 7.1.2         | needs approval |
+| vite                      | ^8.0.0    | 8.4.4         | installed      |
+| tailwindcss               | ^4.0.0    | 4.3.5         | installed      |
+| playwright                | ^1.66.1   | 1.66.1        | installed      |
+| mysql (Docker image)      | none      | 9.7.4 LTS     | D-2            |
+| redis (Docker image)      | none      | 7 (pinned)    | D-3            |
+
+- MySQL 26.10 Innovation exists and is newer. D-2 picks 9.7 LTS for its support window.
+- Redis 8 exists. D-3 keeps Redis 7 as the target stack names it.
+- Pins in composer.json and package.json use caret ranges on these versions. Lockfiles carry the exact build.

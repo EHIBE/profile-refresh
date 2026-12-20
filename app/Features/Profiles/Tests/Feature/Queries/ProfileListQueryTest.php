@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Features\Profiles\DTOs\ProfileListInput;
+use App\Features\Profiles\DTOs\ProfileListItemData;
 use App\Features\Profiles\Models\Profile;
 use App\Features\Profiles\Models\Queries\ProfileListQuery;
 use App\Shared\Core\Clock;
@@ -21,9 +22,9 @@ it('indexes username and display name only', function (): void {
 it('searches username and display name', function (string $q, array $usernames): void {
     $page = app(ProfileListQuery::class)->page(new ProfileListInput($q, 1));
 
-    expect(array_map(fn ($item): string => $item->username, $page->items))->toBe($usernames);
+    expect(array_map(fn (ProfileListItemData $item): string => $item->username, $page->items))->toBe($usernames);
 })->with([
     'username' => ['madison', ['madison420ivy']],
-    'display name' => ['Ivy', ['calm-demo-1', 'madison420ivy']],
+    'display name' => ['Ivy', ['madison420ivy', 'calm-demo-1']],
     'likes value' => ['121000', []],
 ]);

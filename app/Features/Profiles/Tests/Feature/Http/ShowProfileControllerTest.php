@@ -13,7 +13,7 @@ use function Pest\Laravel\get;
 
 beforeEach(function (): void {
     app()->instance(Clock::class, FrozenClock::at('2026-12-20 10:00:00'));
-    $this->profile = Profile::factory()->succeeded(121000, 11)->create(['username' => 'madison420ivy', 'display_name' => 'Madison Ivy']);
+    $this->profile = Profile::factory()->succeeded(121000, 11)->create(['username' => 'madison420ivy', 'display_name' => 'Madison Ivy', 'next_refresh_due_at' => app(Clock::class)->now()->addDay()]);
 });
 
 it('renders one profile with the newest attempts first', function (): void {

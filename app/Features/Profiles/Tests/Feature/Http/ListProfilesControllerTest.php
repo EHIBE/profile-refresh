@@ -12,7 +12,7 @@ use function Pest\Laravel\get;
 
 beforeEach(function (): void {
     app()->instance(Clock::class, FrozenClock::at('2026-12-20 10:00:00'));
-    $this->madison = Profile::factory()->succeeded(121000, 11)->create(['username' => 'madison420ivy', 'display_name' => 'Madison Ivy']);
+    $this->madison = Profile::factory()->succeeded(121000, 11)->create(['username' => 'madison420ivy', 'display_name' => 'Madison Ivy', 'next_refresh_due_at' => app(Clock::class)->now()->addDay()]);
     Profile::factory()->failing('rate_limited')->create(['username' => 'calm-demo-1', 'display_name' => 'Calm Demo']);
     Profile::factory()->neverSucceeded()->create(['username' => 'busy-demo-1', 'display_name' => null]);
 });
@@ -36,8 +36,8 @@ it('renders the index with exact props', function (): void {
                 'last_succeeded_at' => '2026-12-20T10:00:00Z',
                 'next_refresh_due_at' => '2026-12-21T10:00:00Z',
             ])
-            ->where('profiles.data.1.status', 'stale')
-            ->where('profiles.data.2.status', 'failing')
+            ->where('profiles.data.1.status', 'failing')
+            ->where('profiles.data.2.status', 'stale')
             ->has('errors'));
 });
 

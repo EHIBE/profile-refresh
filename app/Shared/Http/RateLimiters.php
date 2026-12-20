@@ -15,16 +15,28 @@ final readonly class RateLimiters
 {
     public const string API = 'prf-api';
 
+    public const string PAGES = 'prf-pages';
+
+    public const string WORKLOAD = 'prf-workload';
+
+    private const array PER_MINUTE_KEYS = [
+        self::API => 'rate_limits.api_per_minute',
+        self::PAGES => 'rate_limits.pages_per_minute',
+        self::WORKLOAD => 'rate_limits.workload_per_minute',
+    ];
+
     public function __construct(private Repository $config) {}
 
     public function register(): void
     {
-        RateLimiter::for(
-            self::API,
-            fn (Request $request): Limit => Limit::perMinute($this->config->integer('rate_limits.api_per_minute'))
-                ->by($this->actorKey($request))
-                ->response(fn (Request $request, array $headers): never => $this->refuse(self::API, $request, $headers)),
-        );
+        foreach (self::PER_MINUTE_KEYS as $limiter => $config_key) {
+            RateLimiter::for(
+                $limiter,
+                fn (Request $request): Limit => Limit::perMinute($this->config->integer($config_key))
+                    ->by($this->actorKey($request))
+                    ->response(fn (Request $request, array $headers): never => $this->refuse($limiter, $request, $headers)),
+            );
+        }
     }
 
     /**

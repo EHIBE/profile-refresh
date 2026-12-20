@@ -108,11 +108,11 @@ Columns not listed in a row stay unchanged. now comes from the injected Clock.
 
 ## Memory rules
 
-- Body read from the stream up to 65536 plus 1 bytes (D-7). The client never buffers more.
+- Body read from the stream up to 65536 plus 1 bytes (D-7), with Accept-Encoding identity and a Content-Length precheck (04 Client contract). The client never buffers more.
 - Decode once. Keep four fields. Drop the decoded array before the transaction starts.
 - Store sha256 of the bytes read and the byte count on every attempt row. Store a 512 byte redacted excerpt only on failure outcomes (D-23).
 - Log peak_memory_bytes from memory_get_peak_usage(true) on every attempt line (08).
-- Scheduling streams ids with lazyById(500). No collection of models is built (07).
+- Scheduling walks ids with chunkById(500) into DueProfileChunkData. No collection of models is built (07).
 - Horizon restarts workers by memory 128 MB and maxJobs 1000 (06 Horizon).
 
 ## Events after commit

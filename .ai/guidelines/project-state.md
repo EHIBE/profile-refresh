@@ -8,10 +8,16 @@
 - PRF-2 done: Profiles models, migrations, factories with states, idempotent ProfilesSeeder (madison420ivy plus 8 demo profiles), FeatureMap edges Upstream, Profiles to Upstream, Workload to Profiles.
 - PRF-3 done: 11 upstream fixtures, UpstreamFixtures helper, GuardedUpstreamRequest (allowlist, timeouts, no redirects, 64 KiB cap), HTTP and disabled OnlyFans clients, Workload fake upstream (engine, scenario store, workload.fake, route without web middleware). ActorKindEnum and ActorData::guest(). Abilities are Gate::define closures delegating to the policy (D-40).
 - PRF-4 done: legacy path (LegacyRefreshProfileJob, LegacyRefreshProfileAction, LegacyLikesHandler) pinned by T-1 to T-5 on stored values and job completion. Attempt rows and outcomes arrive in PRF-5.
+- PRF-5 done: ParseProfilePayloadEngine and ClassifyUpstreamResponseEngine (T-6 to T-18), attempt rows with outcome and http_status on the legacy path.
+- PRF-6 done: RefreshProfileAction with the conditional revision guard (success, duplicate, stale, failure columns), ProfileRefreshSucceeded and ProfileRefreshFailed after commit, RegisterProfileAction, CreateCustomerAccountAction (T-19 to T-26).
+- PRF-7 done: RefreshProfileJob (unique per profile, retryUntil 900 s, WithoutOverlapping, BackoffEngine full jitter, transient budget 5, FinalizeFailedRefreshAction), seeded job roll (D-44), attempt counting by job uuid (D-45).
+- PRF-8 done: account isolation through AccountCooldownGate, AccountConcurrencyFunnel (2 slots), CooldownAccountAction and profiles:cooldown (T-34, T-37, T-81).
+- PRF-9 done: DueProfilesQuery and StaleClaimsQuery (chunkById 500), ClaimDueProfilesAction with per-profile conditional claims and after-commit dispatch, profiles:dispatch-due every minute on one server, horizon:snapshot every five minutes, refresh.account_allowlist, optional refresh-heavy queue and supervisor-heavy (T-29 to T-31, T-76, T-77).
+- PRF-10 done: JSON refresh channel, RedactSecretsProcessor tap on every channel (D-47), RefreshLogContext job middleware, RaiseRefreshAlertListener on alerts, upstream:probe with upstream.probe, redacted payload excerpt (D-48) (T-40, T-41, T-62, T-82).
 
 ## Pending Queue
 
-- PRF-5 to PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
+- PRF-11 to PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
 
 ## Known Bugs
 

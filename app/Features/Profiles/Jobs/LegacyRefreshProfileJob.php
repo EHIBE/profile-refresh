@@ -20,7 +20,10 @@ final class LegacyRefreshProfileJob implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $profile_id) {}
+    public function __construct(public readonly int $profile_id)
+    {
+        $this->onQueue('refresh');
+    }
 
     public function handle(UpstreamProfileClient $upstream, LegacyRefreshProfileAction $action): void
     {

@@ -99,3 +99,22 @@ Invariants asserted by T-38 for every supervisor in every Horizon environment:
 - Layer 5 makes the remaining overlap harmless. A second run of the same response records duplicate and changes nothing (T-39).
 - search-docs: Queues, Unique Jobs. The unique lock is released when the job completes or fails all retries, and all servers must share one cache server.
 - Queue::fake hides uniqueness bugs because it bypasses the lock. T-27 dispatches twice on the database queue connection with the array cache store and asserts one row in the jobs table, never Queue::fake (18 Always).
+
+
+## Account isolation
+
+| Mechanism                | Key                                 | Behaviour                                                                    |
+| ------------------------ | ----------------------------------- | ---------------------------------------------------------------------------- |
+| AccountCooldownGate      | upstream:cooldown:{account_id}      | on 429 the job stores cooldown-until epoch with TTL equal to the delay. Sibling jobs read it and release for the remaining time without calling the upstream |
+| AccountConcurrencyFunnel | upstream:funnel:{account_id}        | Cache::store('redis')->funnel()->limit(2)->releaseAfter(30)->block(0). A job that gets no slot releases with roll 1 to 5 s |
+| Heavy queue (optional)   | queue refresh-heavy                 | config refresh.heavy_queue_enabled, default false. When true, jobs of is_heavy accounts go to refresh-heavy with its own supervisor |
+
+- The funnel uses the Cache funnel, which works with any lock-capable store (search-docs: Cache, Concurrency Limiting). The redis store runs it in Docker. The array store runs it in Pest, so tests need no Redis (D-16). This replaces the Redis::funnel named in the prompt.
+- With 4 workers and limit 2 per account, the busy account can hold at most 2 workers. The calm account always has 2 free.
+- The cooldown is per account, not per profile, because upstream rate limits are assumed per customer session. UNVERIFIED for the real platform.
+
+### Trade-offs
+
+- A release still costs a worker slot for the pop, the cache read and the release. That is milliseconds per job, but 40 cooled jobs still cycle. The release delay equals the remaining cooldown, so jobs wait in the delayed set instead of spinning.
+- Released jobs re-enter the same queue, so FIFO order across accounts is lost. That is the point: a calm job queued later runs before a cooled busy job.
+- Horizon balance false with fixed processes keeps the 4 worker count exact for the workload. With balance auto, Horizon may move processes toward the queue with the longest wait, which can hand the heavy queue more workers during a 429 storm. If heavy is enabled, pin its supervisor maxProcesses to 2.

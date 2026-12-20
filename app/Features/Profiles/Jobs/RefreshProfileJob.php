@@ -13,6 +13,7 @@ use App\Features\Profiles\DTOs\CooldownAccountData;
 use App\Features\Profiles\DTOs\FinalizeFailedRefreshData;
 use App\Features\Profiles\DTOs\RefreshProfileData;
 use App\Features\Profiles\Enums\RefreshOutcomeEnum;
+use App\Features\Profiles\Events\RefreshJobCompleted;
 use App\Features\Profiles\Exceptions\RetryBudgetExhaustedException;
 use App\Features\Profiles\Models\Profile;
 use App\Features\Profiles\Support\AccountConcurrencyFunnel;
@@ -23,6 +24,7 @@ use App\Features\Upstream\Enums\FailureCodeEnum;
 use App\Shared\Authorization\ActorData;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -97,7 +99,7 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
         ];
     }
 
-    public function handle(UpstreamProfileClient $upstream, RefreshProfileAction $action, BackoffEngine $backoff, CooldownAccountAction $cooldown, RefreshLogContext $log): void
+    public function handle(UpstreamProfileClient $upstream, RefreshProfileAction $action, BackoffEngine $backoff, CooldownAccountAction $cooldown, RefreshLogContext $log, Dispatcher $events): void
     {
         $profile = Profile::query()->findOrFail($this->profile_id);
         $response = $upstream->fetch($profile->username);
@@ -114,11 +116,11 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
 
         if (in_array($result->outcome, self::TERMINAL_OUTCOMES, true)) {
             $log->warning('refresh.failed', ['failure_code' => $result->failure_code]);
-
-            return;
         }
 
         if (! in_array($result->outcome, self::RETRIED_OUTCOMES, true)) {
+            $events->dispatch(new RefreshJobCompleted($this->profile_id, $this->account_id));
+
             return;
         }
 

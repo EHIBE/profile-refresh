@@ -106,10 +106,17 @@ The workload report then measures the same busy scenario in both modes. "True su
 
 ## Before and after
 
-Filled by the build run with real output.
+Seeded workload with defaults: 40 busy profiles on one account that hits a 20 s rate limit, 10 calm profiles on another, 4 workers. Real output of `php artisan workload:report`, runs 8 and 9.
 
 | Measure                                     | Broken | Fixed |
 | ------------------------------------------- | ------ | ----- |
+| Jobs that finished                          | 50     | 50    |
+| Profiles that really refreshed              | 0      | 50    |
+| Profiles left with wrong likes              | 50     | 0     |
+| Upstream calls                              | 130    | 52    |
+| Upstream calls per real success             | none   | 1.04  |
+
+The broken run looks just as healthy if you only count finished jobs. That is the incident.
 
 ## Remaining limits
 
@@ -134,10 +141,19 @@ The full runbook with queries and thresholds is in docs/fansapi/12-production-ru
 
 ## Time spent
 
-Filled by the build run with real output.
+Active hours add up the gaps between consecutive commits that are 30 minutes or shorter. Longer pauses, such as waiting on approvals or a usage limit, are left out. Times are UTC.
 
 | Phase | Hours | From git log |
 | ----- | ----- | ------------ |
+| Scaffold and hardening | 1.2 | 2026-12-19 19:05 to 20:57, 141 commits |
+| Docs set | 1.3 | 2026-12-19 20:57 to 2026-12-20 06:21, 176 commits |
+| PRF-1 to PRF-4 | 1.4 | 2026-12-20 06:21 to 09:45, 110 commits |
+| PRF-5 to PRF-10 | 1.0 | 2026-12-20 09:45 to 10:46, 117 commits |
+| PRF-11 | 0.3 | 2026-12-20 10:46 to 11:06, 40 commits |
+| PRF-12 | 0.6 | 2026-12-20 11:06 to 14:44, 61 commits |
+| PRF-13 | 0.1 | 2026-12-20 14:44 to 14:50, 6 commits |
+| PRF-14 | 0.7 | 2026-12-20 14:50 to 15:34, 5 commits before the results |
+| Total | 6.6 | 2026-12-19 19:05 to 2026-12-20 15:34 |
 
 ## Troubleshooting
 

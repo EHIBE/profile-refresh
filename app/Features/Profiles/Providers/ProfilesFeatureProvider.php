@@ -9,8 +9,10 @@ use App\Features\Profiles\Actions\LegacyRefreshProfileAction;
 use App\Features\Profiles\Actions\RefreshProfileAction;
 use App\Features\Profiles\Console\CooldownAccountCommand;
 use App\Features\Profiles\Console\DispatchDueProfilesCommand;
+use App\Features\Profiles\Contracts\RefreshMetricsQuery;
 use App\Features\Profiles\Events\ProfileRefreshFailed;
 use App\Features\Profiles\Listeners\RaiseRefreshAlertListener;
+use App\Features\Profiles\Models\Queries\EloquentRefreshMetricsQuery;
 use App\Features\Profiles\Policies\ProfilesAccess;
 use App\Features\Profiles\Policies\ProfilesPolicy;
 use App\Shared\Authorization\ActorData;
@@ -26,6 +28,8 @@ final class ProfilesFeatureProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(RefreshMetricsQuery::class, EloquentRefreshMetricsQuery::class);
+
         $this->app->when([RefreshProfileAction::class, LegacyRefreshProfileAction::class])
             ->needs('$body_max_bytes')
             ->give(fn (Application $app): int => $app->make(Repository::class)->integer('refresh.body_max_bytes'));

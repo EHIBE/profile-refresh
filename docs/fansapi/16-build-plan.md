@@ -29,3 +29,22 @@
 | PRF-13 | Browser tests                        | R-19                   | T-53 to T-55                   |
 | PRF-14 | Results and README fill              | R-14, R-15, R-23       | T-63 (manual)                  |
 | PRF-15 | Submission zip                       | R-21                   | 19 checklist                   |
+
+
+## PRF-1 Docker and dependencies
+
+- Scope: approve and install laravel/sail (dev), laravel/horizon, laravel/scout. php artisan sail:publish into docker/. compose.yaml per 15. docker/mysql/create-testing-database.sql. Playwright Chromium in the image. Every published port bound to 127.0.0.1, Redis unpublished with requirepass (D-37). docker/8.5/php.ini with zend.exception_ignore_args On. phpunit.xml to MySQL. CI tests.yml MySQL service. horizon:install, HorizonServiceProvider with the local shortcut removed so only the viewHorizon gate decides (AB-11). .ai/guidelines/testing.md SQLite rule to MySQL, then boost:update.
+- Docs: 15, 17 D-2 to D-4, D-29, D-30.
+- Planned commits: T-52, T-64, T-65 first, then one per package install, compose.yaml, the SQL file, php.ini, phpunit.xml, tests.yml, Horizon publish, Horizon gate, guideline change with regenerated files, README quick start check.
+
+## PRF-2 Data model
+
+- Scope: three migrations (customer_accounts, profiles, profile_refresh_attempts), CustomerAccount, Profile, ProfileRefreshAttempt, their factories with states, ProfilesSeeder, feature providers UpstreamFeatureProvider, ProfilesFeatureProvider, WorkloadFeatureProvider in bootstrap/providers.php, FeatureMap edges from 02 after approval.
+- Docs: 03, 02 FeatureMap edges.
+- Planned commits: T-57 and T-71 first, then one per migration, one per model, one per factory, the seeder, one per provider, the FeatureMap change. The workload tables and models land in PRF-11 with their first user.
+
+## PRF-3 Fixtures, upstream client, fake upstream
+
+- Scope: the 11 fixture files in tests/Fixtures/upstream/, tests/Support/UpstreamFixtures, UpstreamProfileClient contract, UpstreamResponseData, the Upstream enums and exceptions, Support/GuardedUpstreamRequest, HttpUpstreamProfileClient, OnlyFansProfileClient, config/upstream.php, .env.example placeholders, ShowFakeProfileController, RenderFakeProfileAction, FakeProfileEngine, FakeProfileInput, FakeProfileResult, FakeScenarioData, FakeScenarioStore, WorkloadAccess, WorkloadPolicy and WorkloadAuthorizer with workload.fake, fake route gated to local and testing with the D-35 constraint.
+- Docs: 04, 18 A01 and A05.
+- Planned commits: T-51, T-58, T-59, T-70, T-78 first, then one per fixture group (valid, likes rejections, body rejections), helper, each class, config, env placeholders, route.

@@ -130,7 +130,7 @@ Paths are relative to app/Features/<Slice>/. Every class is final. Actions are f
 | Actions   | RenderFakeProfileAction                         | fake upstream response for a username under the active scenario  | workload.fake  |
 | Engines   | Actions/Engines/FakeProfileEngine               | execute(FakeProfileInput): FakeProfileResult, deterministic payload from seed and username | none |
 | Support   | WorkloadAuthorizer                              | Gate::forUser, passes ActorData as the policy argument, throws ForbiddenException | none |
-| Support   | FakeScenarioStore                               | reads and writes the scenario in the redis cache store, keys workload:fake:{run_id}:* | none |
+| Support   | FakeScenarioStore                               | reads and writes the scenario in the default cache store (D-43), keys workload:fake:{run_id}:* | none |
 | Jobs      | SampleWorkloadJob                               | samples a UI-started run once per second until it finishes        | none           |
 | DTOs      | StartWorkloadData, WorkloadRunData, WorkloadReportData, FakeScenarioData, WorkloadCountersData, FakeProfileInput, FakeProfileResult | final readonly | none |
 | Enums     | WorkloadModeEnum                                | Legacy legacy, Fixed fixed                                        | none           |

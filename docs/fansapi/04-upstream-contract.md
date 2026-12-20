@@ -113,7 +113,7 @@ Inline Http::fake responses cover the rest, no file needed:
 
 - Route workload.fake-profile.show, GET /fake-upstream/profiles/{username}. Registered by WorkloadFeatureProvider only when app.env is local or testing and upstream.driver is fake (D-26, T-51).
 - {username} is constrained with the D-35 pattern constant. A mismatch is a 404 before any store access.
-- Controller ShowFakeProfileController calls RenderFakeProfileAction (workload.fake), which reads the active FakeScenarioData from FakeScenarioStore (redis cache store) and builds the body with FakeProfileEngine.
+- Controller ShowFakeProfileController calls RenderFakeProfileAction (workload.fake), which reads the active FakeScenarioData from FakeScenarioStore (default cache store) and builds the body with FakeProfileEngine.
 
 | Scenario field      | Meaning                                                                          |
 | ------------------- | -------------------------------------------------------------------------------- |

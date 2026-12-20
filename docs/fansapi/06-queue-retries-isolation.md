@@ -89,7 +89,7 @@ Invariants asserted by T-38 for every supervisor in every Horizon environment:
 | ----- | ---------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------- |
 | 1     | Timeout chain I-1 to I-6                                         | reservation expiry while a worker runs             | a worker stalls past retry_after, clock jumps |
 | 2     | refresh_pending_since claim (07)                                 | the scheduler claiming a profile twice             | a stale claim is reclaimed after 1800 s while the old job lives |
-| 3     | ShouldBeUnique, uniqueId profile id, uniqueVia redis store, uniqueFor 1200 | two queued copies of one profile             | the lock expires or Redis loses it      |
+| 3     | ShouldBeUnique, uniqueId profile id, uniqueVia the default store (D-43), uniqueFor 1200 | two queued copies of one profile             | the lock expires or Redis loses it      |
 | 4     | WithoutOverlapping keyed by profile id, expireAfter 30, releaseAfter 5 | two running copies of one profile            | the lock expires under a long stall     |
 | 5     | Revision guard (05)                                              | older or equal data overwriting newer data         | never, it is a database predicate      |
 
@@ -104,7 +104,7 @@ Invariants asserted by T-38 for every supervisor in every Horizon environment:
 | Mechanism                | Key                            | Behaviour                                                                                                                                   |
 | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | AccountCooldownGate      | upstream:cooldown:{account_id} | on 429 the job stores cooldown-until epoch with TTL equal to the delay. Sibling jobs read it, record cooldown_skipped through RecordCooldownSkipAction and release for the remaining time without calling the upstream |
-| AccountConcurrencyFunnel | upstream:funnel:{account_id}   | Cache::store('redis')->funnel()->limit(2)->releaseAfter(30)->block(0). A job that gets no slot releases with roll 1 to 5 s                  |
+| AccountConcurrencyFunnel | upstream:funnel:{account_id}   | Cache::funnel() on the default store (D-43)->limit(2)->releaseAfter(30)->block(0). A job that gets no slot releases with roll 1 to 5 s                  |
 | CooldownAccountAction    | upstream:cooldown:{account_id} | operator command profiles:cooldown sets the same key by hand (12 First 15 minutes)                                                         |
 | Heavy queue (optional)   | queue refresh-heavy            | config refresh.heavy_queue_enabled, default false. When true, jobs of is_heavy accounts go to refresh-heavy with its own supervisor (T-77) |
 

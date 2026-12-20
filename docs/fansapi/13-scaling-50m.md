@@ -43,3 +43,25 @@ The first internal limit is the scheduler claim loop, then the MySQL primary. Th
 - ClaimDueProfilesAction claims one row per UPDATE in one scheduler process. At 579 per second it must run 34,740 UPDATEs per minute. At about 1 ms each that is about 35 s of every 60 s minute, before dispatch cost. Any slowdown makes the minute overrun and withoutOverlapping skips the next tick, so the backlog grows. This is reasoning from the design, UNVERIFIED by measurement.
 - Every refresh also takes a row lock for the guarded UPDATE and appends to one attempts table on one primary. Write amplification is 3 per refresh before retries.
 - The upstream caps each account. If one account owns a large share of profiles, its refreshes cannot exceed its upstream limit whatever the worker count. Isolation keeps others moving but does not raise that ceiling.
+
+
+## Evidence to collect
+
+- A load test against the fake upstream at 600, 900 and 1,200 refreshes per second with latency 50 to 150 ms, on production-sized MySQL and Redis.
+- For each step: scheduler tick duration, claim count per tick, MySQL row lock time, Redis ops, Horizon wait, M-2, M-3.
+- The step where M-3 starts rising is the capacity limit. The metric that moved first names the bottleneck.
+
+## First change
+
+1. Batch the claim. One UPDATE per chunk of 1,000 due ids sets refresh_pending_since and a claim_token, then one SELECT by claim_token dispatches. That turns 34,740 statements a minute into about 35.
+2. Partition profile_refresh_attempts by day and keep 14 days. Old partitions drop in O(1) instead of DELETE.
+3. Only then add workers, sized from Little's law with measured W.
+
+## Later changes
+
+| Change                                     | When                                                 |
+| ------------------------------------------ | ---------------------------------------------------- |
+| shard profiles by account_id               | the primary write rate stays above its tested limit after step 1 |
+| separate Redis for locks and queue         | Redis ops near its tested limit                      |
+| Meilisearch or Typesense for search        | Scout database engine LIKE queries show up in slow logs (search-docs: Scout, Introduction lists both drivers) |
+| per-account queues with weighted fairness  | the largest account exceeds about 20 percent of traffic |

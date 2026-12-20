@@ -212,6 +212,19 @@ return [
             'timeout' => 25,
             'nice' => 0,
         ],
+        'supervisor-heavy' => [
+            'connection' => 'redis',
+            'queue' => ['refresh-heavy'],
+            'balance' => false,
+            'minProcesses' => 1,
+            'maxProcesses' => 2,
+            'maxTime' => 0,
+            'maxJobs' => 1000,
+            'memory' => 128,
+            'tries' => 0,
+            'timeout' => 25,
+            'nice' => 0,
+        ],
         'supervisor-alerts' => [
             'connection' => 'redis',
             'queue' => ['alerts', 'default'],
@@ -228,14 +241,16 @@ return [
     ],
 
     'environments' => [
-        'production' => [
+        'production' => array_filter([
             'supervisor-refresh' => [],
+            'supervisor-heavy' => (bool) env('REFRESH_HEAVY_QUEUE_ENABLED', false) ? [] : null,
             'supervisor-alerts' => [],
-        ],
-        'local' => [
+        ], fn (?array $supervisor): bool => $supervisor !== null),
+        'local' => array_filter([
             'supervisor-refresh' => [],
+            'supervisor-heavy' => (bool) env('REFRESH_HEAVY_QUEUE_ENABLED', false) ? [] : null,
             'supervisor-alerts' => [],
-        ],
+        ], fn (?array $supervisor): bool => $supervisor !== null),
     ],
 
     /*

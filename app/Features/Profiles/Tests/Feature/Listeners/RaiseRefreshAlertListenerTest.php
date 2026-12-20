@@ -32,7 +32,7 @@ it('raises an alert only for malformed and exhausted failures', function (?Refre
 ]);
 
 it('runs on the alerts queue', function (): void {
-    expect(new RaiseRefreshAlertListener)->toBeInstanceOf(ShouldQueue::class)
+    expect(class_implements(RaiseRefreshAlertListener::class))->toContain(ShouldQueue::class)
         ->and(new RaiseRefreshAlertListener()->queue)->toBe('alerts');
 });
 

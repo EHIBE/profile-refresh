@@ -32,3 +32,9 @@ it('runs every minute on one server without overlapping', function (): void {
         ->and($event?->withoutOverlapping)->toBeTrue()
         ->and($event?->onOneServer)->toBeTrue();
 });
+
+it('snapshots Horizon metrics every five minutes', function (): void {
+    $event = collect(app(Schedule::class)->events())->first(fn (Event $event): bool => str_contains($event->command ?? '', 'horizon:snapshot'));
+
+    expect($event?->expression)->toBe('*/5 * * * *');
+});

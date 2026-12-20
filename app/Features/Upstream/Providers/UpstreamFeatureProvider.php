@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace App\Features\Upstream\Providers;
 
+use App\Features\Upstream\Actions\ProbeUpstreamAction;
+use App\Features\Upstream\Console\ProbeUpstreamCommand;
 use App\Features\Upstream\Contracts\UpstreamProfileClient;
 use App\Features\Upstream\DTOs\OnlyFansSettingsData;
 use App\Features\Upstream\DTOs\UpstreamGuardSettingsData;
 use App\Features\Upstream\Enums\UpstreamDriverEnum;
+use App\Features\Upstream\Policies\UpstreamAccess;
+use App\Features\Upstream\Policies\UpstreamPolicy;
 use App\Features\Upstream\Support\GuardedUpstreamRequest;
 use App\Features\Upstream\Support\HttpUpstreamProfileClient;
 use App\Features\Upstream\Support\OnlyFansProfileClient;
+use App\Shared\Authorization\ActorData;
+use Illuminate\Contracts\Auth\Access\Gate;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +57,17 @@ final class UpstreamFeatureProvider extends ServiceProvider
         $this->app->bind(UpstreamProfileClient::class, fn (Application $app): UpstreamProfileClient => self::driver($app) === UpstreamDriverEnum::OnlyFans
             ? $app->make(OnlyFansProfileClient::class)
             : $app->make(HttpUpstreamProfileClient::class));
+
+        $this->app->when(ProbeUpstreamAction::class)
+            ->needs('$body_max_bytes')
+            ->give(fn (Application $app): int => $app->make(Repository::class)->integer('refresh.body_max_bytes'));
+    }
+
+    public function boot(Gate $gate): void
+    {
+        $this->commands([ProbeUpstreamCommand::class]);
+
+        $gate->define(UpstreamAccess::PROBE, fn (?Authenticatable $user, ActorData $actor): bool => $this->app->make(UpstreamPolicy::class)->probe($user, $actor));
     }
 
     private static function driver(Application $app): UpstreamDriverEnum

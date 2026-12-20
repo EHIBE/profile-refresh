@@ -99,7 +99,7 @@ return [
     */
 
     'waits' => [
-        'redis:default' => 60,
+        'redis:refresh' => 60,
     ],
 
     /*
@@ -199,34 +199,42 @@ return [
     */
 
     'defaults' => [
-        'supervisor-1' => [
+        'supervisor-refresh' => [
             'connection' => 'redis',
-            'queue' => ['default'],
-            'balance' => 'auto',
-            'autoScalingStrategy' => 'time',
+            'queue' => ['refresh'],
+            'balance' => false,
+            'minProcesses' => 4,
+            'maxProcesses' => 4,
+            'maxTime' => 0,
+            'maxJobs' => 1000,
+            'memory' => 128,
+            'tries' => 0,
+            'timeout' => 25,
+            'nice' => 0,
+        ],
+        'supervisor-alerts' => [
+            'connection' => 'redis',
+            'queue' => ['alerts', 'default'],
+            'balance' => false,
+            'minProcesses' => 1,
             'maxProcesses' => 1,
             'maxTime' => 0,
-            'maxJobs' => 0,
+            'maxJobs' => 1000,
             'memory' => 128,
             'tries' => 1,
-            'timeout' => 60,
+            'timeout' => 25,
             'nice' => 0,
         ],
     ],
 
     'environments' => [
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses' => 10,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
-            ],
+            'supervisor-refresh' => [],
+            'supervisor-alerts' => [],
         ],
-
         'local' => [
-            'supervisor-1' => [
-                'maxProcesses' => 3,
-            ],
+            'supervisor-refresh' => [],
+            'supervisor-alerts' => [],
         ],
     ],
 

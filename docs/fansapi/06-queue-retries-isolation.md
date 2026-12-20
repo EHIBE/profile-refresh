@@ -118,3 +118,26 @@ Invariants asserted by T-38 for every supervisor in every Horizon environment:
 - A release still costs a worker slot for the pop, the cache read and the release. That is milliseconds per job, but 40 cooled jobs still cycle. The release delay equals the remaining cooldown, so jobs wait in the delayed set instead of spinning.
 - Released jobs re-enter the same queue, so FIFO order across accounts is lost. That is the point: a calm job queued later runs before a cooled busy job.
 - Horizon balance false with fixed processes keeps the 4 worker count exact for the workload. With balance auto, Horizon may move processes toward the queue with the longest wait, which can hand the heavy queue more workers during a 429 storm. If heavy is enabled, pin its supervisor maxProcesses to 2.
+
+
+## Horizon
+
+config/horizon.php, environments local and production identical except where noted. Published by horizon:install in PRF-1.
+
+| Supervisor         | Queues            | balance | minProcesses | maxProcesses | timeout | memory | maxJobs | tries |
+| ------------------ | ----------------- | ------- | ------------ | ------------ | ------- | ------ | ------- | ----- |
+| supervisor-refresh | refresh           | false   | 4            | 4            | 25      | 128    | 1000    | 0     |
+| supervisor-heavy   | refresh-heavy     | false   | 1            | 2            | 25      | 128    | 1000    | 0     |
+| supervisor-alerts  | alerts, default   | false   | 1            | 1            | 25      | 128    | 1000    | 1     |
+
+- supervisor-heavy exists only when refresh.heavy_queue_enabled is true.
+- waits threshold: redis:refresh 60 s, so Horizon raises a long-wait notification when the oldest job waits past a minute.
+- Job tags: account:{account_id} and profile:{profile_id} from RefreshProfileJob tags() (search-docs: Horizon, Manually Tagging Jobs).
+- horizon:snapshot runs every five minutes from the schedule for the metrics screens (search-docs: Horizon, Metrics).
+- Horizon runs in its own Docker service because the host PHP has no pcntl and no redis extension (15).
+
+| config/queue.php redis key | Value  |
+| -------------------------- | ------ |
+| retry_after                | 40     |
+| block_for                  | null   |
+| after_commit               | false  |

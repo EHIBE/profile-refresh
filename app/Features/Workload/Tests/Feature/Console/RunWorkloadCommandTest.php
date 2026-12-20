@@ -26,8 +26,8 @@ it('runs a workload to the end and prints the run id', function (): void {
     assertDatabaseHas('workload_runs', ['mode' => 'fixed', 'seed' => 2026, 'busy_jobs' => 2, 'calm_profiles' => 1, 'completed_jobs' => 3, 'upstream_calls' => 3]);
 });
 
-it('rejects options outside their range', function (array $options, string $field): void {
-    Console::pending('workload:run', $options)
+it('rejects options outside their range', function (string $option, string $value, string $field): void {
+    Console::pending('workload:run', [$option => $value])
         ->expectsOutputToContain($field)
         ->assertFailed()
         ->run();
@@ -35,8 +35,8 @@ it('rejects options outside their range', function (array $options, string $fiel
     assertDatabaseCount('workload_runs', 0);
     Http::assertNothingSent();
 })->with([
-    'busy jobs zero' => [['--busy-jobs' => '0'], 'busy_jobs'],
-    'latency max below min' => [['--latency-min' => '100', '--latency-max' => '50'], 'latency_max_ms'],
-    'other mode' => [['--mode' => 'other'], 'mode'],
-    'seed text' => [['--seed' => 'abc'], 'seed'],
+    'busy jobs zero' => ['--busy-jobs', '0', 'busy_jobs'],
+    'latency max below the default min' => ['--latency-max', '40', 'latency_max_ms'],
+    'other mode' => ['--mode', 'other', 'mode'],
+    'seed text' => ['--seed', 'abc', 'seed'],
 ]);

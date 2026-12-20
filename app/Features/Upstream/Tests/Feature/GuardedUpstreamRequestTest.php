@@ -14,7 +14,9 @@ beforeEach(function (): void {
 
 it('reads at most the cap from a huge stream', function (): void {
     $stream = new CountingStream(10 * 1024 * 1024);
-    Http::fake(fn (): FulfilledPromise => new FulfilledPromise(new Response(200, [], $stream)));
+    $warm_up = new CountingStream(16);
+    Http::fake(fn (): FulfilledPromise => new FulfilledPromise(new Response(200, [], $warm_up->eof() ? $stream : $warm_up)));
+    app(GuardedUpstreamRequest::class)->get('http://laravel.test/fake-upstream', 'madison420ivy');
 
     memory_reset_peak_usage();
     $baseline = memory_get_peak_usage();
@@ -36,7 +38,7 @@ it('refuses a declared body above the cap before reading', function (): void {
 
     expect($stream->bytesRead())->toBe(0)
         ->and($response->truncated)->toBeTrue()
-        ->and($response->body)->toBe('')
+        ->and($response->body)->toBeEmpty()
         ->and($response->body_bytes)->toBe(0);
 });
 

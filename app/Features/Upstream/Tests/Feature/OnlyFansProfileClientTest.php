@@ -6,7 +6,6 @@ use App\Features\Upstream\Exceptions\UpstreamDisabledException;
 use App\Features\Upstream\Exceptions\UpstreamHostNotAllowedException;
 use App\Features\Upstream\Support\OnlyFansProfileClient;
 use Illuminate\Support\Facades\Http;
-use Tests\Support\Thrown;
 
 beforeEach(function (): void {
     Http::preventStrayRequests();
@@ -24,7 +23,7 @@ it('refuses to run while disabled or off the guard', function (string $driver, b
         'upstream.onlyfans.base_url' => $base_url,
     ]);
 
-    Thrown::by(fn (): mixed => app(OnlyFansProfileClient::class)->fetch('madison420ivy'), $exception);
+    expect(fn (): mixed => app(OnlyFansProfileClient::class)->fetch('madison420ivy'))->toThrow($exception);
 
     Http::assertNothingSent();
 })->with([

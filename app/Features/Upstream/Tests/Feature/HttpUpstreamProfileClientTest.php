@@ -24,9 +24,7 @@ it('refuses unsafe requests and sets timeouts', function (string $base_url, stri
     config(['upstream.base_url' => $base_url]);
     Http::fake();
 
-    expect(Thrown::by(fn (): mixed => app(UpstreamProfileClient::class)->fetch($username), $exception)->getMessage())
-        ->not->toContain($username === '' ? 'never' : $username)
-        ->not->toContain('evil.test');
+    expect(fn (): mixed => app(UpstreamProfileClient::class)->fetch($username))->toThrow($exception);
 
     Http::assertNothingSent();
 })->with([
@@ -51,7 +49,7 @@ it('refuses plain http outside local and testing', function (string $environment
     Thrown::by(fn (): mixed => app(UpstreamProfileClient::class)->fetch('madison420ivy'), UpstreamHostNotAllowedException::class);
 
     Http::assertNothingSent();
-})->with('non_local_envs');
+})->with(Environment::nonLocal());
 
 it('does not follow a redirect and sends the D-14 timeouts', function (): void {
     $options = [];

@@ -162,28 +162,27 @@ Path app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobTest.php unless n
 
 ## HTTP
 
-| ID   | Path                                                                     | it()                                                     | Expected                                                                 | R-   |
-| ---- | ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------ | ---- |
-| T-44 | app/Features/Profiles/Tests/Feature/Http/ListProfilesControllerTest.php  | renders the index with exact props and search            | 200, component Profiles/Index, props shape in 14, q madison returns 1 row, q of 101 chars is 422 | R-19 |
-| T-45 | app/Features/Profiles/Tests/Feature/Http/ShowProfileControllerTest.php   | renders one profile and 404s unknown ids                 | 200 with props shape in 14, 404 for id 999999, 404 for a non-numeric id   | R-19 |
-| T-46 | app/Features/Workload/Tests/Feature/Http/ShowWorkloadControllerTest.php  | renders the workload page with counters                  | 200, component Workload/Show, props shape in 14                           | R-19 |
-| T-47 | app/Features/Workload/Tests/Feature/Http/StartWorkloadControllerTest.php | refuses the trigger and pages outside local              | app.env production: 403 problem+json or 403 page, workload.trigger_denied logged | R-19 |
-| T-48 | same file                                                                | rejects bad trigger input                                | 422 with errors for the bad_options dataset                               | R-19 |
-| T-49 | same file                                                                | rate limits the trigger                                  | 6th POST within a minute is 429                                           | R-19 |
-| T-50 | same file                                                                | requires a CSRF token                                    | POST without token is 419                                                 | R-19 |
-| T-51 | app/Features/Workload/Tests/Feature/Http/ShowFakeProfileControllerTest.php | serves the fake only in local and testing             | testing: 200 new format. production boot: route workload.fake-profile.show not registered | R-19 |
-| T-52 | tests/Feature/HorizonGateTest.php                                        | hides Horizon outside local                              | app.env production guest GET /horizon is 403                              | R-19 |
+| ID   | Path                                                                       | it()                                                     | Expected                                                                                     | R-   |
+| ---- | -------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---- |
+| T-44 | app/Features/Profiles/Tests/Feature/Http/ListProfilesControllerTest.php    | renders the index with exact props and search            | 200, component Profiles/Index, props shape in 14, q madison returns 1 row, q of 101 chars is 422 | R-19 |
+| T-45 | app/Features/Profiles/Tests/Feature/Http/ShowProfileControllerTest.php     | renders one profile and 404s unknown ids                 | 200 with props shape in 14, 404 for id 999999, 404 for a non-numeric id                       | R-19 |
+| T-46 | app/Features/Workload/Tests/Feature/Http/ShowWorkloadControllerTest.php    | renders the workload page with counters                  | 200, component Workload/Show, props shape in 14                                               | R-19 |
+| T-47 | app/Features/Workload/Tests/Feature/Http/StartWorkloadControllerTest.php   | refuses the trigger and pages outside local and testing  | dataset non_local_envs: every page and the trigger return 403, workload.trigger_denied logged | R-19 |
+| T-48 | same file                                                                  | rejects bad trigger input                                | 422 with errors for the bad_options dataset                                                   | R-19 |
+| T-49 | same file                                                                  | rate limits the trigger                                  | 6th POST within a minute is 429                                                               | R-19 |
+| T-50 | same file                                                                  | requires a CSRF token                                    | app.env local: POST without token is 419. POST with a valid token and a cross-site Origin is 419 if the framework checks Origin, UNVERIFIED | R-19 |
+| T-51 | app/Features/Workload/Tests/Feature/Http/ShowFakeProfileControllerTest.php | serves the fake only in local and testing                | testing: 200 new format. Username x:y or 65 characters: 404 and no cache write. No active run: no counter changes. production boot: route not registered | R-19 |
+| T-52 | tests/Feature/HorizonGateTest.php                                          | hides Horizon outside local                              | dataset non_local_envs: guest GET /horizon is 403                                             | R-19 |
 
 ## Browser
 
 Paths in tests/Browser. Each asserts assertNoJavaScriptErrors, assertNoConsoleLogs and repeats at a 375 by 812 mobile viewport.
 
-| ID   | Path                       | it()                                        | Expected                                                 | R-   |
-| ---- | -------------------------- | ------------------------------------------- | -------------------------------------------------------- | ---- |
-| T-53 | ProfilesIndexPageTest.php  | lists and searches profiles                 | madison420ivy row with a status badge, search narrows    | R-19 |
-| T-54 | ProfileDetailPageTest.php  | shows the attempt timeline                  | newest attempt first, outcome labels visible             | R-19 |
-| T-55 | WorkloadPageTest.php       | starts a run and updates counters           | trigger button, counters change on poll                  | R-19 |
-
+| ID   | Path                                    | it()                              | Expected                                              | R-   |
+| ---- | --------------------------------------- | --------------------------------- | ----------------------------------------------------- | ---- |
+| T-53 | tests/Browser/ProfilesIndexPageTest.php | lists and searches profiles       | madison420ivy row with a status badge, search narrows | R-19 |
+| T-54 | tests/Browser/ProfileDetailPageTest.php | shows the attempt timeline        | newest attempt first, outcome labels visible          | R-19 |
+| T-55 | tests/Browser/WorkloadPageTest.php      | starts a run and updates counters | trigger button, counters change on poll               | R-19 |
 
 ## Access, architecture, upstream client, search
 

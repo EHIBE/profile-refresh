@@ -13,4 +13,9 @@ final readonly class ProfilesPolicy
     {
         return $actor->isSystem();
     }
+
+    public function manage(?Authenticatable $user, ActorData $actor): bool
+    {
+        return $actor->isSystem();
+    }
 }

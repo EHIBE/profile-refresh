@@ -32,7 +32,14 @@ function refreshLogLines(): array
     $path = config()->string('logging.channels.refresh.path');
     $lines = is_file($path) ? file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [];
 
-    return array_values(array_map(fn (string $line): array => (array) json_decode($line, true, 32, JSON_THROW_ON_ERROR), $lines === false ? [] : $lines));
+    $decoded = [];
+
+    foreach ($lines === false ? [] : $lines as $line) {
+        $values = json_decode($line, true, 32, JSON_THROW_ON_ERROR);
+        $decoded[] = is_array($values) ? array_filter($values, is_string(...), ARRAY_FILTER_USE_KEY) : [];
+    }
+
+    return $decoded;
 }
 
 it('puts every context key on every refresh line', function (): void {

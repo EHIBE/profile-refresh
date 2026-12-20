@@ -31,3 +31,27 @@ Planned change to tests/Architecture/FeatureMap.php DEPENDENCIES. Status: needs 
 - Profiles uses Upstream Actions only for Actions/Engines/ParseProfilePayloadEngine and Actions/Engines/ClassifyUpstreamResponseEngine.
 - Workload reads Profiles data only through Contracts/RefreshMetricsQuery. No cross-feature Eloquent relation exists. Workload stores profile ids and account ids as plain integers.
 - No other edge is planned. Upstream depends on nothing.
+
+
+## Layer table
+
+Paths are relative to app/Features/<Slice>/. Every class is final. Actions are final readonly.
+
+### Upstream
+
+| Layer     | Class                                     | Role                                                                                  |
+| --------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| Contracts | UpstreamProfileClient                     | fetch(string $username): UpstreamResponseData                                         |
+| Support   | HttpUpstreamProfileClient                 | Http client to the configured base URL, host allowlist, no redirects, D-14 timeouts, D-7 cap |
+| Support   | OnlyFansProfileClient                     | real adapter, throws UpstreamDisabledException unless enabled (D-27)                  |
+| Engines   | Actions/Engines/ParseProfilePayloadEngine | body string to ParsedPayloadData, rules in 05 Parser rules                            |
+| Engines   | Actions/Engines/ClassifyUpstreamResponseEngine | status, transport failure and parse result to UpstreamOutcomeEnum               |
+| DTOs      | UpstreamResponseData                      | status, retry_after_seconds, body, body_bytes, truncated, duration_ms, transport_failure |
+| DTOs      | ParsedPayloadData                         | username, display_name, likes, revision, failure                                      |
+| DTOs      | ClassifyResponseInput                     | status, transport_failure, parse_failure                                              |
+| Enums     | UpstreamOutcomeEnum                       | Success, RateLimited, ServerError, Timeout, Malformed, Permanent                      |
+| Enums     | ParseFailureEnum                          | rejection codes in 05 Parser rules                                                    |
+| Enums     | TransportFailureEnum                      | ConnectTimeout, ReadTimeout, ConnectionFailed                                         |
+| Enums     | UpstreamDriverEnum                        | Fake, OnlyFans                                                                        |
+| Exceptions | UpstreamDisabledException, UpstreamHostNotAllowedException, InvalidUsernameException | extend ProblemException with static factories |
+| Providers | UpstreamFeatureProvider                   | binds UpstreamProfileClient by config upstream.driver in register()                   |

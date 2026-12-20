@@ -9,6 +9,9 @@ final class FeatureMap
     private const array DEPENDENCIES = [
         'Accounts' => [],
         'Home' => [],
+        'Upstream' => [],
+        'Profiles' => ['Upstream'],
+        'Workload' => ['Profiles'],
     ];
 
     private const array INTERNAL_NAMESPACES = ['Http', 'Api', 'Listeners', 'Models', 'Policies', 'Providers'];

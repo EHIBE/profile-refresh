@@ -25,7 +25,7 @@
 - Forbidden global folders (StructureTest fails if they hold PHP): app/Models, app/Http/Controllers, app/Services, app/Repositories, app/Actions, app/Jobs, app/Policies. Generate with php artisan make:<type> --no-interaction, then move the file into the feature and fix its namespace.
 - Allowed feature sub-folders, create only what is needed: Actions, Actions/Engines, Http/Controllers, Http/Requests, Http/Middleware, Http/routes.php, Api/{Controllers,Requests,Resources,Middleware}, Api/routes.php, Contracts, DTOs, Enums, Events, Exceptions, Jobs, Listeners, Mail, Notifications, Console, Models, Models/Queries, Policies, Providers, Support, Views, Tests/{Feature,Unit,Support}. Namespaces mirror paths exactly.
 - Place every responsibility in its layer:
-  - Entry point: final invokable controller in Http/Controllers (Blade pages and forms) or Api/Controllers (JSON). Only __invoke is public. It injects the Action into __invoke, calls execute with the actor and the request DTO, and returns a view, redirect, or resource. No logic.
+  - Entry point: final invokable controller in Http/Controllers (Inertia pages, Blade pages and forms) or Api/Controllers (JSON). Only __invoke is public. It injects the Action into __invoke, calls execute with the actor and the request DTO, and returns Inertia::render, a view, a redirect, or a resource. No logic.
   - Routes: Http/routes.php (web) registered from the feature provider boot() through App\Shared\Http\WebRouteGroup (web middleware), Api/routes.php through App\Shared\Http\ApiRouteGroup (prefix api/v1, api middleware). routes/web.php stays empty of feature routes. Route names <feature>.<resource>.<verb>, numeric ids constrained with whereNumber, every route named.
   - Validation: Form Request in Http/Requests or Api/Requests with array rules and a toData() method that returns the input DTO. Validation never lives in controllers or Actions.
   - Authorization: Actions carry #[RequiresAbility('<feature>.<ability>')] and authorize first through Support/<Feature>Authorizer, which calls Gate::forUser($actor) and throws ForbiddenException on deny. Ability names are constants on Policies/<Feature>Access. Policies registered with $gate->policy in the feature provider boot().
@@ -33,7 +33,7 @@
   - Pure calculation: Actions/Engines, final readonly, one public execute(Input): Result. No DB, facades, Carbon, Clock, Str, time, or random functions. Integer minor units, never floats.
   - Persistence: Eloquent models in Models/ with casts() method, fillable allowlist, relationships within the feature only. Read-side queries in Models/Queries return final readonly DTOs. A Contracts/<Name> interface exists only at a feature boundary, implemented as Models/Queries/Eloquent<Name> and bound in the feature provider register(). No repository layer. Migrations, factories (final, with states), and seeders stay central in database/. Polymorphic types registered with Relation::enforceMorphMap in the owning feature provider boot().
   - DTOs: final readonly classes in DTOs/ with promoted public properties and list<...> PHPDoc. No Spatie Data.
-  - Presentation: Blade views in the feature's Views/ folder, loaded in the provider boot() with loadViewsFrom(__DIR__.'/../Views', '<feature-kebab>') and referenced as view('<feature-kebab>::<view>'). Shared UI goes in resources/views/components as anonymous Blade components. Tailwind 4 auto-detects app/Features views. JSON responses use API Resources in Api/Resources with exact allowlisted keys.
+  - Presentation: Inertia React TypeScript pages in resources/js/Pages/<Feature>/, rendered as Inertia::render('<Feature>/<Page>') with props built from DTOs, shared page parts in resources/js/Components, prop types in resources/js/types. No inline style attributes and no dangerouslySetInnerHTML under the nonce CSP. Blade views, where a page stays Blade, live in the feature's Views/ folder, loaded in the provider boot() with loadViewsFrom(__DIR__.'/../Views', '<feature-kebab>') and referenced as view('<feature-kebab>::<view>'). Shared UI goes in resources/views/components as anonymous Blade components. Tailwind 4 auto-detects app/Features views. JSON responses use API Resources in Api/Resources with exact allowlisted keys.
   - Providers: app/Features/<Feature>/Providers/<Feature>FeatureProvider.php, final, listed in bootstrap/providers.php (StructureTest enforces). Bindings in register(). Policies, routes, views, commands, listeners, morph map in boot().
   - Events past tense implementing ShouldDispatchAfterCommit. Listeners implement ShouldQueue. Jobs suffixed Job.
 - Cross-feature calls follow tests/Architecture/FeatureMap.php only. Allowed target namespaces: Actions, Contracts, DTOs, Enums, Events, Exceptions of a listed dependency. Never Http, Api, Listeners, Models, Policies, Providers of another feature. No cross-feature Eloquent relations, hold ids. A new edge needs user approval.
@@ -93,7 +93,7 @@
 - Add tests: happy path, edge cases, invalid input, unauthorized access, abuse cases, failure paths, idempotent re-runs. Deterministic only: FrozenClock, no sleeps, no network, no unseeded randomness.
 - Test layout: app/Features/<Feature>/Tests/Feature/{Actions,Http,Api,Listeners,Queries,Policies}, Tests/Unit (Engines and pure Support), Tests/Support (final class helpers with static builders). Cross-feature: tests/{Architecture,AccessMatrix,Feature,Unit,Browser}. tests/Pest.php binds TestCase plus RefreshDatabase to Feature, AccessMatrix, ../app/Features/*/Tests/Feature, and TestCase to Browser. Unit and Architecture run without a DB.
 - Style: it('<behaviour>') with function (): void, beforeEach for setup, factories with states, named datasets of plain values, typed Pest\Laravel functions (get, post, actingAs, assertDatabaseHas), never $this->. Fake only external APIs and irreversible side effects (Http::fake, Mail::fake, Event::fake). Real Actions, models, and MySQL otherwise.
-- Every Action test: the change, every refused role, the rollback case. Every HTTP test: 200 or redirect, 302 to login or 401, 403, 404, 422, 429, and the exact view data or resource shape. Every Blade page: a Pest browser test in tests/Browser with no console errors (assertNoJavaScriptErrors, assertNoConsoleLogs) and a mobile viewport check. Every new ability or route: AccessMatrix row.
+- Every Action test: the change, every refused role, the rollback case. Every HTTP test: 200 or redirect, 302 to login or 401, 403, 404, 422, 429, and the exact view data or resource shape. Every page, Blade or Inertia: a Pest browser test in tests/Browser with no console errors (assertNoJavaScriptErrors, assertNoConsoleLogs) and a mobile viewport check. Every new ability or route: AccessMatrix row.
 - Run the single test per change. Run composer ci:check (rector dry run, Pint test, PHPStan max, Prettier check, npm build, full Pest suite in parallel including Architecture, AccessMatrix, and Browser) before the final commit. Zero new failures or violations.
 - Never weaken tests, skip tests, add a PHPStan baseline or ignore, or bypass hooks (--no-verify, HUSKY=0) to pass.
 
@@ -216,6 +216,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Inertia creates fully client-side rendered SPAs without modern SPA complexity, leveraging existing server-side patterns.
 - Components live in `resources/js/Pages` (unless specified in `vite.config.js`). Use `Inertia::render()` for server-side routing instead of Blade views.
 - ALWAYS use `search-docs` tool for version-specific Inertia documentation and updated code examples.
+- IMPORTANT: Activate `inertia-react-development` when working with Inertia client-side patterns.
 
 # Inertia v3
 
@@ -283,5 +284,11 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
 - Rerun a test after each change to it.
 - Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
+
+=== inertia-react/core rules ===
+
+# Inertia + React
+
+- IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
 </laravel-boost-guidelines>

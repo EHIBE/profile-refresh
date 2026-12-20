@@ -73,3 +73,13 @@ it('refuses a signed in user and every non local environment', function (?string
     'system in staging' => ['staging', ActorData::system()],
     'guest with an empty env' => ['', ActorData::guest()],
 ]);
+
+it('serves the run when the redis store returns the active run id as a string', function (): void {
+    cache()->forever('workload:fake:active', '7');
+
+    expect(renderFake('calm-r7-1')->status)->toBe(200);
+
+    app(FakeScenarioStore::class)->clear(7);
+
+    expect(app(FakeScenarioStore::class)->active())->toBeNull();
+});

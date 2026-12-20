@@ -29,9 +29,9 @@ final readonly class FakeScenarioStore
 
     public function active(): ?FakeScenarioData
     {
-        $run_id = $this->cache->get(self::ACTIVE_KEY);
+        $run_id = filter_var($this->cache->get(self::ACTIVE_KEY), FILTER_VALIDATE_INT);
 
-        if (! is_int($run_id)) {
+        if ($run_id === false) {
             return null;
         }
 
@@ -53,7 +53,7 @@ final readonly class FakeScenarioStore
 
     public function clear(int $run_id): void
     {
-        if ($this->cache->get(self::ACTIVE_KEY) === $run_id) {
+        if (filter_var($this->cache->get(self::ACTIVE_KEY), FILTER_VALIDATE_INT) === $run_id) {
             $this->cache->forget(self::ACTIVE_KEY);
         }
     }

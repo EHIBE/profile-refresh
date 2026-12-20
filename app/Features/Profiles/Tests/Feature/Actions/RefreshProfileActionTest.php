@@ -78,7 +78,7 @@ it('keeps stored data on every failure', function (UpstreamResponseData $respons
         ->and($profile->consecutive_failures)->toBe(1)
         ->and($profile->refresh_pending_since === null)->toBe(! $releases)
         ->and(soleAttempt()->outcome)->toBe($outcome)
-        ->and(soleAttempt()->payload_excerpt)->toBeNull();
+        ->and(soleAttempt()->payload_excerpt)->toBe($response->body === '' ? null : $response->body);
 
     Event::assertDispatched(ProfileRefreshFailed::class, fn (ProfileRefreshFailed $event): bool => $event->outcome === $outcome && $event->terminal === ! $releases);
 })->with([
@@ -88,6 +88,24 @@ it('keeps stored data on every failure', function (UpstreamResponseData $respons
     'missing likes' => [fn (): UpstreamResponseData => UpstreamResponses::fixture('missing_likes.json'), RefreshOutcomeEnum::Malformed, 'likes_missing', false],
     '404' => [fn (): UpstreamResponseData => UpstreamResponses::body('', 404), RefreshOutcomeEnum::Permanent, 'not_found', false],
 ]);
+
+it('keeps a redacted valid UTF-8 excerpt of at most 512 bytes from a failed body', function (): void {
+    Event::fake([ProfileRefreshFailed::class]);
+    config(['upstream.onlyfans.session_cookie' => 'sess=cookie-sentinel-4f2a9c']);
+
+    applyResponse(UpstreamResponses::body("<html>cookie-sentinel-4f2a9c \xFF ".str_repeat("\u{e9}", 2000).'</html>'));
+    $excerpt = (string) soleAttempt()->payload_excerpt;
+
+    expect($excerpt)->toStartWith('<html>[redacted] ? ')
+        ->and(strlen($excerpt))->toBeLessThanOrEqual(512)
+        ->and(mb_check_encoding($excerpt, 'UTF-8'))->toBeTrue();
+});
+
+it('keeps no excerpt on success', function (): void {
+    applyResponse(UpstreamResponses::fixture('new_format_rev11.json'));
+
+    expect(soleAttempt()->payload_excerpt)->toBeNull();
+});
 
 it('waits an hour after a terminal failure', function (): void {
     applyResponse(UpstreamResponses::fixture('missing_likes.json'));

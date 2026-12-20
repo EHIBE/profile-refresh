@@ -119,3 +119,18 @@ Path app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php. S
 | T-29 | app/Features/Profiles/Tests/Feature/Actions/ClaimDueProfilesActionTest.php | dispatches only due unclaimed profiles        | one due, one pending, one not due                   | one job, for the due profile   | R-8 |
 | T-30 | same file                                                              | dispatches nothing on a second run                | run twice with no time change                       | second run claims 0, dispatches 0 | R-8 |
 | T-31 | same file                                                              | reclaims a stale claim after 1800 seconds         | pending since now minus 1800 and minus 1799         | only the 1800 s claim is reclaimed | R-8 |
+
+
+## Queue behaviour
+
+Path app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobTest.php unless noted.
+
+| ID   | it()                                                         | Input                                                  | Expected                                                                         | R-   |
+| ---- | ------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------- | ---- |
+| T-32 | releases a 429 inside the jitter bounds and cools the account | 429 bare, seed 2026                                   | assertReleased with delay from 1 to 5 on the first 429, cooldown key set with that TTL | R-9 |
+| T-33 | honours Retry-After on a 429                                 | 429 Retry-After 30                                     | released with delay from 30 to 35                                                | R-9  |
+| T-34 | skips the upstream for a cooled account and keeps others moving | cooldown set for account A, jobs for A and B        | A: Http::assertNothingSent for its URL, released, attempt cooldown_skipped. B: success | R-10 |
+| T-35 | retries 5xx and timeouts until the budget then fails         | dataset transient: 500 empty, 503, connect timeout, each 6 times | releases 5 times, 6th assertFailed, profile last_failure_code retry_exhausted, claim released | R-9 |
+| T-36 | fails malformed and permanent responses without retry        | dataset terminal: missing_likes.json, 404, 410, 401, 403 | assertNotFailed, no release (assertNotReleased is UNVERIFIED, fallback: one attempt row), terminal state, next due now plus 3600 | R-9 |
+| T-37 | caps concurrent jobs per account                             | two funnel slots held for account A, third A job, one B job | A job released with delay 1 to 5, no attempt row. B job success           | R-10 |
+| T-62 | raises an alert only for malformed and exhausted failures    | app/Features/Profiles/Tests/Feature/Listeners/RaiseRefreshAlertListenerTest.php, dataset alert_cases | refresh.alert line for malformed and retry_exhausted, none for 404 | R-13 |

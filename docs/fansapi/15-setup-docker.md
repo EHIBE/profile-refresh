@@ -62,3 +62,20 @@ The init service runs these steps in order, inline in compose.yaml. Each step is
 | horizon      | php artisan horizon:status            | 30 s     | 3       |
 
 - /up is the framework health route already set in bootstrap/app.php.
+
+
+## MySQL everywhere
+
+D-2 and D-29. The app, Pest and CI all use MySQL 9.7.
+
+| Context          | DB_HOST   | DB_DATABASE | Set by                                      |
+| ---------------- | --------- | ----------- | ------------------------------------------- |
+| app in Docker    | mysql     | laravel     | .env from .env.example                      |
+| Pest in Docker   | mysql     | testing     | compose env DB_HOST, phpunit.xml DB_DATABASE |
+| Pest on the host | 127.0.0.1 | testing     | phpunit.xml defaults                        |
+| CI               | 127.0.0.1 | testing     | mysql:9.7 service container in tests.yml    |
+
+- phpunit.xml sets DB_CONNECTION mysql, DB_HOST 127.0.0.1 and DB_DATABASE testing without force, so the compose env value mysql wins inside Docker.
+- docker/mysql/create-testing-database.sql is mounted into /docker-entrypoint-initdb.d. It creates the testing database and grants the sail user rights on every database whose name starts with testing, which covers the per-process testing_test_1 databases of --parallel (search-docs: Testing, Parallel Testing and Databases). The grant pattern is UNVERIFIED until PRF-1 runs the parallel suite (K-12).
+- The SQL file replaces the Sail shell script on purpose: SQL is not broken by CRLF line endings.
+- CI drops touch database/database.sqlite and gains a mysql:9.7 service with a health check. composer ci:check and the pre-push hook now need MySQL reachable (K-1).

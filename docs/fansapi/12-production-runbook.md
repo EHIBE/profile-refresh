@@ -38,21 +38,21 @@ Queries run against the primary in read-only mode. Times are UTC.
 
 ## Rollback triggers
 
-Any one trigger means pause, not legacy. Run php artisan horizon:pause, keep the fixed code deployed and investigate.
+RB-1 to RB-6: pause, not legacy. Run php artisan horizon:pause, keep the fixed code deployed and investigate. RB-7 cools one account instead of pausing everything.
 
-| ID   | Trigger                                                                 | Threshold                         | Window  |
-| ---- | ----------------------------------------------------------------------- | --------------------------------- | ------- |
-| RB-1 | M-4, completed jobs minus true successes, on enabled accounts           | above 2 percent of completed jobs | 10 min  |
-| RB-2 | failed_jobs inserts for refresh jobs                                    | above 5 percent of dispatched     | 10 min  |
-| RB-3 | M-3 oldest waiting refresh age                                          | above 900 s and rising            | 10 min  |
-| RB-4 | M-8 p95 attempt duration                                                | above 8000 ms (HTTP total is 10 s) | 10 min |
-| RB-5 | any success attempt whose revision_seen is below the previous success revision for that profile | 1 row    | any     |
-| RB-6 | malformed outcomes                                                      | above 1 percent of attempts       | 5 min   |
+| ID   | Trigger                                                                 | Threshold                          | Window | Response                       |
+| ---- | ----------------------------------------------------------------------- | ---------------------------------- | ------ | ------------------------------ |
+| RB-1 | production M-4, Horizon completed jobs minus success attempt rows, on enabled accounts | above 2 percent of completed jobs | 10 min | pause                |
+| RB-2 | failed_jobs inserts for refresh jobs                                    | above 5 percent of dispatched      | 10 min | pause                          |
+| RB-3 | M-3 oldest waiting refresh age                                          | above 900 s and rising             | 10 min | pause                          |
+| RB-4 | M-8 p95 attempt duration                                                | above 8000 ms (HTTP total is 10 s) | 10 min | pause                          |
+| RB-5 | any success attempt whose revision_seen is below the previous success revision for that profile | 1 row     | any    | pause                          |
+| RB-6 | malformed outcomes                                                      | above 1 percent of attempts        | 5 min  | pause                          |
+| RB-7 | M-6 429 rate on one account                                             | above 30 per minute                | 5 min  | profiles:cooldown that account for 1800 s |
 
 - RB-5 should be impossible with the revision guard. One row means the guard is broken and every write is suspect.
 - RB-6 can mean new upstream drift rather than a bug in the fix. The response is the same: pause, then read upstream:probe output.
 - Thresholds are starting values for this exercise, not measured production baselines. Tune them after the first week of real data.
-
 
 ## Recovery verification
 

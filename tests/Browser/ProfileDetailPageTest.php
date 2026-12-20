@@ -18,8 +18,8 @@ it('shows the attempt timeline newest first with outcome labels', function (stri
 
     $page
         ->assertSee('madison420ivy')
-        ->assertSeeIn('tbody tr:first-child', 'success')
-        ->assertSeeIn('tbody tr:last-child', 'rate limited')
+        ->assertSeeIn('tbody tr:first-child', 'Success')
+        ->assertSeeIn('tbody tr:last-child', 'Rate limited')
         ->assertNoJavaScriptErrors()
         ->assertNoConsoleLogs();
 })->with(['desktop' => 'desktop', 'mobile' => 'mobile']);

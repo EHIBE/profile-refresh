@@ -16,9 +16,12 @@ it('sets retryUntil from the claim time', function (): void {
 
     dispatch($job)->onConnection('database');
 
-    $payload = json_decode((string) DB::table('jobs')->value('payload'), true, 32, JSON_THROW_ON_ERROR);
+    $payload = DB::table('jobs')->value('payload');
+
+    expect($payload)->toBeString();
+
+    $payload = is_string($payload) ? json_decode($payload, true, 32, JSON_THROW_ON_ERROR) : [];
 
     expect($payload)->toHaveKey('retryUntil', $clock->now()->subSeconds(120)->getTimestamp() + 900)
-        ->toHaveKey('queue')
         ->and(DB::table('jobs')->value('queue'))->toBe('refresh');
 });

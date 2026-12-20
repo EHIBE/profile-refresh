@@ -11,7 +11,7 @@ pest()->extend(TestCase::class);
 
 it('keeps the timeout chain ordered for every supervisor', function (): void {
     $job = new RefreshProfileJob(1, 1, 0);
-    $overlap = collect($job->middleware())->first(fn (object $middleware): bool => $middleware instanceof WithoutOverlapping);
+    $overlap = collect($job->middleware())->whereInstanceOf(WithoutOverlapping::class)->first();
     $connect_timeout = config()->integer('upstream.connect_timeout_seconds');
     $http_timeout = config()->integer('upstream.timeout_seconds');
     $retry_after = config()->integer('queue.connections.redis.retry_after');
@@ -22,12 +22,12 @@ it('keeps the timeout chain ordered for every supervisor', function (): void {
         ->and($environments)->toHaveKeys(['local', 'production'])
         ->and($connect_timeout)->toBeLessThanOrEqual($http_timeout)
         ->and($http_timeout)->toBeLessThan($job->timeout)
-        ->and($overlap?->expiresAfter)->toBeGreaterThan($job->timeout)
+        ->and($overlap instanceof WithoutOverlapping ? $overlap->expiresAfter : 0)->toBeGreaterThan($job->timeout)
         ->and($job->uniqueFor)->toBeGreaterThan(RefreshProfileJob::RETRY_WINDOW_SECONDS);
 
     foreach ($environments as $supervisors) {
         foreach (Arr::wrap($supervisors) as $name => $supervisor) {
-            $timeout = (int) data_get(array_replace(Arr::wrap($defaults[$name] ?? []), Arr::wrap($supervisor)), 'timeout');
+            $timeout = Arr::integer(array_replace(Arr::wrap($defaults[$name] ?? []), Arr::wrap($supervisor)), 'timeout');
 
             expect($job->timeout)->toBeLessThan($timeout)
                 ->and($timeout)->toBeLessThanOrEqual($retry_after - 5);

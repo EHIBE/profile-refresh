@@ -103,3 +103,25 @@ Example: madison420ivy, profile id 1, through a 429, a 500 and a recovery.
 
 - Expected shape: attempt rows rate_limited, then server_error, then success with revision_seen 11. The profile row then shows likes 121000, revision 11, consecutive_failures 0.
 - sail and password are the Sail default database credentials for local Docker only (15).
+
+
+## Metrics
+
+Computed by BuildWorkloadReportAction through Contracts/RefreshMetricsQuery for one workload run window and its two account ids.
+
+| ID  | Metric                               | Definition                                                                                   | Source                                |
+| --- | ------------------------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------- |
+| M-1 | True successful refreshes            | count of attempt rows with outcome success                                                   | profile_refresh_attempts              |
+| M-2 | Upstream calls per true success      | upstream_calls divided by M-1. Undefined when M-1 is 0                                       | workload_runs.upstream_calls, M-1     |
+| M-3 | Oldest waiting refresh age           | max oldest_pending_age_ms over the run samples. Age is now minus the oldest refresh_pending_since | workload_samples                  |
+| M-4 | Completed jobs versus true successes | completed_jobs minus M-1                                                                     | workload_runs.completed_jobs, M-1     |
+| M-5 | Final stored state                   | likes and revision per profile, plus the count of profiles whose likes differ from the FakeProfileEngine truth | profiles, FakeProfileEngine |
+| M-6 | 429 rate per account                 | attempt rows with http_status 429 per account per minute                                     | profile_refresh_attempts              |
+| M-7 | Peak memory per attempt              | max peak_memory_bytes                                                                        | profile_refresh_attempts              |
+| M-8 | Attempt duration                     | p50 and p95 of duration_ms                                                                   | profile_refresh_attempts              |
+
+- M-1 never uses job completions. The legacy path writes corrupted instead of success when its write disagrees with the parsed response, so M-1 is honest in both modes (03 RefreshOutcomeEnum).
+- completed_jobs counts JobProcessed events for refresh jobs that were neither released nor failed, through a Queue::after callback in WorkloadFeatureProvider. Whether JobProcessed fires for released jobs is UNVERIFIED, so the callback checks isReleased() and hasFailed() itself.
+- upstream_calls counts Illuminate\Http\Client\Events\RequestSending events whose host is the upstream host. It includes the hidden inner retries of the legacy Http::retry, which attempt rows cannot see.
+- M-3 is measured from the database, not from Horizon internals, so it works the same in tests and Docker (D-31).
+- Horizon wait time and throughput screens are a second view, not a source for the report.

@@ -136,16 +136,16 @@ Path app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php. S
 
 Path app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobTest.php unless noted.
 
-| ID   | it()                                                         | Input                                                  | Expected                                                                         | R-   |
-| ---- | ------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------- | ---- |
-| T-32 | releases a 429 inside the jitter bounds and cools the account | 429 bare, seed 2026                                   | assertReleased with delay from 1 to 5 on the first 429, cooldown key set with that TTL | R-9 |
-| T-33 | honours Retry-After on a 429                                 | 429 Retry-After 30                                     | released with delay from 30 to 35                                                | R-9  |
-| T-34 | skips the upstream for a cooled account and keeps others moving | cooldown set for account A, jobs for A and B        | A: Http::assertNothingSent for its URL, released, attempt cooldown_skipped. B: success | R-10 |
-| T-35 | retries 5xx and timeouts until the budget then fails         | dataset transient: 500 empty, 503, connect timeout, each 6 times | releases 5 times, 6th assertFailed, profile last_failure_code retry_exhausted, claim released | R-9 |
-| T-36 | fails malformed and permanent responses without retry        | dataset terminal: missing_likes.json, 404, 410, 401, 403 | assertNotFailed, no release (assertNotReleased is UNVERIFIED, fallback: one attempt row), terminal state, next due now plus 3600 | R-9 |
-| T-37 | caps concurrent jobs per account                             | two funnel slots held for account A, third A job, one B job | A job released with delay 1 to 5, no attempt row. B job success           | R-10 |
-| T-62 | raises an alert only for malformed and exhausted failures    | app/Features/Profiles/Tests/Feature/Listeners/RaiseRefreshAlertListenerTest.php, dataset alert_cases | refresh.alert line for malformed and retry_exhausted, none for 404 | R-13 |
-
+| ID   | it()                                                            | Input                                                            | Expected                                                                                   | R-   |
+| ---- | --------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---- |
+| T-32 | releases a 429 inside the jitter bounds                         | 429 bare, seed 2026                                              | assertReleased with delay from 1 to 5 on the first 429                                     | R-9  |
+| T-33 | honours Retry-After on a 429                                    | 429 Retry-After 30                                               | released with delay from 30 to 35                                                          | R-9  |
+| T-34 | cools the account on a 429 and skips the upstream for its siblings | a 429 for account A, then jobs for A and B                    | cooldown key set with the release delay as TTL. A: Http::assertNothingSent for its URL, released, attempt cooldown_skipped. B: success | R-10 |
+| T-35 | retries 5xx and timeouts until the budget then fails            | dataset transient: 500 empty, 503, connect timeout, each 6 times | releases 5 times, 6th assertFailed, profile last_failure_code retry_exhausted, claim released | R-9 |
+| T-36 | fails malformed and permanent responses without retry           | dataset terminal: missing_likes.json, 404, 410, 401, 403         | assertNotFailed, no release (assertNotReleased is UNVERIFIED, fallback: one attempt row), terminal state, next due now plus 3600 | R-9 |
+| T-37 | caps concurrent jobs per account                                | two funnel slots held for account A, third A job, one B job      | A job released with delay 1 to 5, no attempt row. B job success                            | R-10 |
+| T-62 | raises an alert only for malformed and exhausted failures       | app/Features/Profiles/Tests/Feature/Listeners/RaiseRefreshAlertListenerTest.php, dataset alert_cases | refresh.alert line for malformed and retry_exhausted, none for not_found | R-13 |
+| T-83 | sets retryUntil from the claim time                             | app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobRetryUntilTest.php, FrozenClock at T0, database queue | the queued payload retryUntil equals T0 plus 900 | R-9 |
 
 ## Config, replay, logging, workload
 

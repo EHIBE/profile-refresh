@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Features\Accounts\Providers\AccountsFeatureProvider;
 use App\Features\Home\Providers\HomeFeatureProvider;
+use App\Features\Upstream\Providers\UpstreamFeatureProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\HorizonServiceProvider;
 
@@ -12,4 +13,5 @@ return [
     HorizonServiceProvider::class,
     AccountsFeatureProvider::class,
     HomeFeatureProvider::class,
+    UpstreamFeatureProvider::class,
 ];

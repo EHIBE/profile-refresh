@@ -44,3 +44,42 @@
 - Input BackoffInput: outcome, prior_count, retry_after_seconds, roll. Output BackoffResult: delay_seconds.
 - roll is an integer from 0 to 1000000 drawn by the job from the injected Random\Randomizer (D-22). The engine scales it, so the engine itself stays free of random calls and is unit tested with fixed rolls.
 - Integer arithmetic only. ceiling = min(cap, base shifted left by prior_count). delay = max(1, intdiv(ceiling times roll, 1000000)).
+
+
+## Timeout chain
+
+| Layer                                  | Setting                          | Value  |
+| -------------------------------------- | -------------------------------- | ------ |
+| HTTP connect                           | Http::connectTimeout             | 3 s    |
+| HTTP total                             | Http::timeout                    | 10 s   |
+| Job                                    | RefreshProfileJob $timeout       | 20 s   |
+| WithoutOverlapping lock                | expireAfter                      | 30 s   |
+| Funnel slot                            | releaseAfter                     | 30 s   |
+| Horizon supervisor                     | timeout                          | 25 s   |
+| Redis queue connection                 | retry_after                      | 40 s   |
+| Unique dispatch lock                   | uniqueFor                        | 1200 s |
+| Retry window                           | retryUntil                       | 900 s  |
+
+Invariants asserted by T-38 for every supervisor in every Horizon environment:
+
+| ID  | Invariant                                      | Numbers      |
+| --- | ---------------------------------------------- | ------------ |
+| I-1 | HTTP connect at most HTTP total                | 3 at most 10 |
+| I-2 | HTTP total below job timeout                   | 10 below 20  |
+| I-3 | job timeout below supervisor timeout           | 20 below 25  |
+| I-4 | supervisor timeout at most retry_after minus 5 | 25 at most 35 |
+| I-5 | expireAfter above job timeout                  | 30 above 20  |
+| I-6 | uniqueFor above retryUntil window              | 1200 above 900 |
+
+- search-docs: Queues, Worker Timeouts. The worker timeout must be several seconds shorter than retry_after or jobs may be processed twice.
+- search-docs: Horizon, Job Timeout. The Horizon timeout must be greater than any job-level timeout and a few seconds shorter than retry_after.
+
+### What breaks when an inequality inverts
+
+| Inverted     | Failure                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| I-2          | the worker is killed while the HTTP call is still waiting. No attempt row, the job is retried blind      |
+| I-3          | Horizon kills the worker before the job timeout fires, so the job never reaches failed() cleanly         |
+| I-4          | retry_after expires while the first worker still runs. A second worker reserves the same job. Double processing |
+| I-5          | the overlap lock expires mid-job and a second copy for the same profile starts                          |
+| I-6          | the unique lock lapses while releases are still pending and the scheduler can queue a second copy        |

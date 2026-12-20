@@ -10,3 +10,24 @@
 - Cause: the upstream moved likes into profile.likes (C-1). The handler read a missing top-level likes as 0 and called it success (C-2). 429 and 500 were retried at once, without backoff or per-account limits (C-3).
 - Fix: strict parser for both formats, revision guard, outcome classes with backoff, per-account cooldown and concurrency cap, honest attempt records.
 - Blameless framing: every step the old handler took was reasonable for the old schema. The gap was the lack of validation and of an independent success signal.
+
+
+## Timeline
+
+Relative times. Absolute times are unknown for this exercise and are not invented.
+
+| Time      | Event                                                                    |
+| --------- | ------------------------------------------------------------------------ |
+| T0        | upstream starts serving the new format with likes under profile          |
+| T0 onward | legacy handler stores 0 for every new-format response and records success |
+| T0 onward | busy account hits 429. Immediate retries burn its quota and hold workers  |
+| later     | oldest waiting job age rises (S-1) while completed counts rise (S-2)      |
+| detection | customers report stale or empty profiles (S-3), one account blamed (S-4)  |
+| response  | 12 First 15 minutes                                                      |
+| fix       | fixed path behind refresh.handler, canary one account, then all (12 Rollout) |
+
+## Detection
+
+- What fired: customer reports. Nothing automated.
+- What should have fired: a gap between completed jobs and true successes (M-4), a rise in profiles with likes 0, and per-account 429 rate (M-6). None of these existed.
+- Why the dashboards looked healthy: the only success signal was job completion, and the handler made every job complete (C-2).

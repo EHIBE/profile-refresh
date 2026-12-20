@@ -1,66 +1,112 @@
 import { Link } from "@inertiajs/react";
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "./Icons";
 
-const tabs = [
-    { href: "/profiles", label: "Profiles", hint: "what each profile holds" },
-    { href: "/workload", label: "Workload", hint: "legacy vs fixed, measured" },
+const tabs: { href: string; label: string; icon: IconName }[] = [
+    { href: "/profiles", label: "Profiles", icon: "users" },
+    { href: "/workload", label: "Workload", icon: "gauge" },
 ];
 
 export function LedgerShell({
     title,
-    intro,
+    subtitle,
     active,
+    aside,
     children,
 }: {
-    title: string;
-    intro: ReactNode;
+    title: ReactNode;
+    subtitle?: ReactNode;
     active: string;
+    aside?: ReactNode;
     children: ReactNode;
 }) {
     return (
-        <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-8">
-            <header className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b-2 border-ink py-4">
-                <Link
-                    href="/profiles"
-                    className="text-lg font-semibold tracking-tight no-underline"
-                >
-                    FansAPI
-                    <span className="ml-2 text-sm font-normal text-ink-soft">
-                        profile refresh ledger
-                    </span>
-                </Link>
-                <nav aria-label="Sections" className="flex gap-5 text-sm">
-                    {tabs.map((tab) => (
-                        <Link
-                            key={tab.href}
-                            href={tab.href}
-                            aria-current={
-                                tab.href === active ? "page" : undefined
-                            }
-                            className="py-1 text-ink-soft hover:text-ink aria-[current=page]:border-b-2 aria-[current=page]:border-ledger aria-[current=page]:text-ink"
-                        >
-                            {tab.label}
-                            <span className="ml-1.5 hidden text-xs text-ink-soft lg:inline">
-                                {tab.hint}
-                            </span>
-                        </Link>
-                    ))}
-                </nav>
+        <div className="min-h-screen">
+            <header className="sticky top-0 z-10 bg-ink text-sheet">
+                <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-8 px-4 sm:px-6 lg:px-10">
+                    <Link
+                        href="/profiles"
+                        prefetch
+                        className="flex items-center gap-2 font-semibold"
+                    >
+                        <span className="grid size-8 place-items-center rounded-lg bg-ledger">
+                            <Icon name="logo" className="size-[18px]" />
+                        </span>
+                        <span className="hidden sm:inline">FansAPI</span>
+                    </Link>
+                    <nav aria-label="Sections" className="flex h-full gap-1">
+                        {tabs.map((tab) => (
+                            <Link
+                                key={tab.href}
+                                href={tab.href}
+                                prefetch
+                                aria-current={
+                                    tab.href === active ? "page" : undefined
+                                }
+                                className="flex items-center gap-2 border-b-2 border-transparent px-3 text-sm text-sheet/70 transition-colors duration-150 hover:text-sheet aria-[current=page]:border-ledger-wash aria-[current=page]:text-sheet"
+                            >
+                                <Icon name={tab.icon} />
+                                {tab.label}
+                            </Link>
+                        ))}
+                    </nav>
+                </div>
             </header>
-            <main>
-                <h1 className="mt-10 mb-3 text-2xl font-semibold tracking-tight text-balance">
-                    {title}
-                </h1>
-                <p className="mb-8 max-w-3xl leading-relaxed text-pretty text-ink-soft">
-                    {intro}
-                </p>
+            <main className="mx-auto max-w-[1600px] px-4 pt-8 pb-16 sm:px-6 lg:px-10">
+                <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {title}
+                        </h1>
+                        {subtitle && (
+                            <p className="mt-1 text-sm text-ink-soft">
+                                {subtitle}
+                            </p>
+                        )}
+                    </div>
+                    {aside}
+                </div>
                 {children}
             </main>
         </div>
     );
 }
 
-export function Sheet({
+export function Card({
+    title,
+    icon,
+    action,
+    children,
+    className = "",
+}: {
+    title?: ReactNode;
+    icon?: IconName;
+    action?: ReactNode;
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <section className={`card overflow-hidden ${className}`}>
+            {title && (
+                <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3.5">
+                    <h2 className="flex items-center gap-2 font-semibold">
+                        {icon && (
+                            <Icon
+                                name={icon}
+                                className="size-[18px] text-ledger"
+                            />
+                        )}
+                        {title}
+                    </h2>
+                    {action}
+                </div>
+            )}
+            {children}
+        </section>
+    );
+}
+
+export function Table({
     caption,
     children,
 }: {
@@ -68,7 +114,7 @@ export function Sheet({
     children: ReactNode;
 }) {
     return (
-        <div className="overflow-x-auto border border-rule-strong bg-sheet">
+        <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">{caption}</caption>
                 {children}
@@ -78,22 +124,30 @@ export function Sheet({
 }
 
 export const th =
-    "border-b-2 border-rule-strong px-3 py-2 text-left text-xs font-semibold text-ink-soft";
+    "bg-canvas/60 px-5 py-2.5 text-left text-xs font-semibold text-ink-soft whitespace-nowrap";
 export const thNum = `${th} text-right`;
-export const td = "border-b border-rule px-3 py-2 align-top";
+export const td = "border-t border-rule px-5 py-3 align-middle";
 export const tdNum = `${td} text-right whitespace-nowrap`;
 
 export function Figure({ value }: { value: number | null }) {
     return value === null ? (
-        <span className="text-ink-soft">none</span>
+        <span className="text-ink-soft">—</span>
     ) : (
         <>{value.toLocaleString("en-US")}</>
     );
 }
 
+const moment = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+});
+
 export function Moment({
     value,
-    empty = "never",
+    empty = "Never",
 }: {
     value: string | null;
     empty?: string;
@@ -103,81 +157,143 @@ export function Moment({
     }
 
     return (
-        <time dateTime={value} className="whitespace-nowrap">
-            {value.replace("T", " ").replace("Z", " UTC")}
+        <time dateTime={value} title={value} className="whitespace-nowrap">
+            {moment.format(new Date(value))}
         </time>
     );
 }
 
-const stamp =
-    "inline-block border px-1.5 py-px text-xs font-semibold leading-5";
+type Tone = "good" | "warn" | "bad" | "mute";
 
-export function StatusStamp({ status }: { status: string }) {
-    const tone =
-        status === "failing"
-            ? "border-debit bg-debit-wash text-debit"
-            : status === "stale"
-              ? "border-ink-soft text-ink-soft"
-              : "border-ledger text-ledger";
+const tones: Record<Tone, string> = {
+    good: "bg-ledger-wash text-ledger",
+    warn: "bg-warn-wash text-warn",
+    bad: "bg-debit-wash text-debit",
+    mute: "bg-mute-wash text-ink-soft",
+};
 
-    return <span className={`${stamp} ${tone}`}>{status}</span>;
-}
-
-const applied = new Set(["success", "duplicate", "stale"]);
-const skipped = new Set(["cooldown_skipped"]);
-
-export function OutcomeStamp({ outcome }: { outcome: string }) {
-    const tone = applied.has(outcome)
-        ? "border-ledger text-ledger"
-        : skipped.has(outcome)
-          ? "border-ink-soft text-ink-soft"
-          : "border-debit bg-debit-wash text-debit";
-
+export function Badge({
+    tone,
+    icon,
+    label,
+    hint,
+}: {
+    tone: Tone;
+    icon: IconName;
+    label: string;
+    hint?: string;
+}) {
     return (
-        <span className={`${stamp} ${tone}`}>{outcome.replace("_", " ")}</span>
+        <span
+            title={hint}
+            className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-1.5 text-xs font-semibold whitespace-nowrap ${tones[tone]}`}
+        >
+            <Icon name={icon} className="size-3.5" />
+            {label}
+        </span>
     );
 }
 
-export const statusMeaning: Record<string, string> = {
-    fresh: "Last refresh succeeded and the next one is not due yet.",
-    stale: "Never refreshed, or the next refresh is overdue.",
-    failing: "The latest attempts failed. Stored likes are kept, not zeroed.",
+const statuses: Record<string, [Tone, IconName, string, string]> = {
+    fresh: ["good", "check", "Fresh", "Refreshed, next refresh not due yet"],
+    stale: ["mute", "clock", "Stale", "Never refreshed or overdue"],
+    failing: [
+        "bad",
+        "alert",
+        "Failing",
+        "Latest attempts failed, stored likes kept",
+    ],
 };
 
-export const outcomeMeaning: Record<string, string> = {
-    success: "Newer revision stored.",
-    duplicate: "Same revision as stored. Nothing to change.",
-    stale: "Older revision. The revision guard refused to write it.",
-    rate_limited:
-        "Upstream said 429. The account cools down, the job retries later.",
-    server_error: "Upstream 5xx. Retried with backoff.",
-    timeout: "Upstream too slow. Retried with backoff.",
-    malformed: "Payload unreadable. Failed at once and alerted, no retry.",
-    permanent: "Upstream says the profile is gone. No retry.",
-    cooldown_skipped: "Account cooling down. Upstream not called.",
-    corrupted: "Legacy handler wrote a wrong value. The incident.",
+export function StatusBadge({ status }: { status: string }) {
+    const [tone, icon, label, hint] = statuses[status] ?? [
+        "mute",
+        "clock",
+        status,
+        "",
+    ];
+
+    return <Badge tone={tone} icon={icon} label={label} hint={hint} />;
+}
+
+export const outcomes: Record<string, [Tone, IconName, string, string]> = {
+    success: ["good", "check", "Success", "Newer revision stored"],
+    duplicate: [
+        "mute",
+        "equal",
+        "Duplicate",
+        "Same revision, nothing to change",
+    ],
+    stale: ["mute", "shield", "Stale", "Older revision refused by the guard"],
+    rate_limited: [
+        "warn",
+        "retry",
+        "Rate limited",
+        "429, account cools down, retried",
+    ],
+    server_error: [
+        "warn",
+        "retry",
+        "Server error",
+        "5xx, retried with backoff",
+    ],
+    timeout: ["warn", "retry", "Timeout", "Too slow, retried with backoff"],
+    malformed: [
+        "bad",
+        "x",
+        "Malformed",
+        "Unreadable payload, alerted, no retry",
+    ],
+    permanent: ["bad", "x", "Permanent", "Profile gone upstream, no retry"],
+    cooldown_skipped: [
+        "mute",
+        "pause",
+        "Cooldown skipped",
+        "Account cooling down, upstream not called",
+    ],
+    corrupted: ["bad", "alert", "Corrupted", "Legacy wrote a wrong value"],
 };
 
-export function Legend({
+export function OutcomeBadge({ outcome }: { outcome: string }) {
+    const [tone, icon, label, hint] = outcomes[outcome] ?? [
+        "mute",
+        "clock",
+        outcome,
+        "",
+    ];
+
+    return <Badge tone={tone} icon={icon} label={label} hint={hint} />;
+}
+
+export function Empty({
+    icon,
     title,
-    items,
+    children,
 }: {
+    icon: IconName;
     title: string;
-    items: [ReactNode, string][];
+    children?: ReactNode;
 }) {
     return (
-        <section aria-label={title} className="mb-8">
-            <h2 className="mb-2 text-xs font-semibold text-ink-soft">
-                {title}
-            </h2>
-            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                {items.map(([term, meaning], index) => (
-                    <div key={index} className="flex items-baseline gap-2">
-                        <dt className="shrink-0">{term}</dt>
-                        <dd className="text-ink-soft">{meaning}</dd>
-                    </div>
-                ))}
-            </dl>
-        </section>
+        <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+            <span className="grid size-11 place-items-center rounded-full bg-mute-wash text-ink-soft">
+                <Icon name={icon} className="size-5" />
+            </span>
+            <p className="font-semibold">{title}</p>
+            {children && (
+                <p className="max-w-sm text-sm text-ink-soft">{children}</p>
+            )}
+        </div>
+    );
+}
+
+export function Avatar({ name }: { name: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-ledger-wash text-xs font-semibold text-ledger uppercase"
+        >
+            {name.slice(0, 2)}
+        </span>
     );
 }

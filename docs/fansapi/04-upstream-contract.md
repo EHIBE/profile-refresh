@@ -144,20 +144,23 @@ Every statement about the real OnlyFans API in this section is UNVERIFIED. No re
 
 - Class App\Features\Upstream\Support\OnlyFansProfileClient implements UpstreamProfileClient.
 - Disabled by default. fetch() throws UpstreamDisabledException unless upstream.driver is onlyfans and upstream.onlyfans.enabled is true (T-59).
+- Every request goes through GuardedUpstreamRequest: https only, ONLYFANS_BASE_URL host in upstream.allowed_hosts, redirects refused, D-14 timeouts, D-7 cap. The session cookie is never sent to any other host.
 - UNVERIFIED: profile endpoints need a logged-in session cookie, a matching user agent and per-request signing headers derived from a rotating rule set.
+- The signing rule set is data. It is fetched through the same guard, schema-validated, pinned by a sha256 in config upstream.onlyfans.signing_rules_sha256 and never evaluated as code.
 - UNVERIFIED: signing rules change without notice, so a signing failure must classify as Permanent and alert, never retry in a loop.
 
-| .env.example key            | Placeholder | Purpose (UNVERIFIED)             |
-| --------------------------- | ----------- | -------------------------------- |
-| UPSTREAM_DRIVER             | fake        | fake or onlyfans                 |
-| UPSTREAM_BASE_URL           | http://laravel.test/fake-upstream | client base URL   |
-| UPSTREAM_ALLOWED_HOSTS      | laravel.test | comma list for the host allowlist |
-| ONLYFANS_ENABLED            | false       | second opt-in switch             |
-| ONLYFANS_BASE_URL           | empty       | real API base URL                |
-| ONLYFANS_SESSION_COOKIE     | empty       | session cookie value             |
-| ONLYFANS_USER_AGENT         | empty       | user agent bound to the session  |
-| ONLYFANS_USER_ID            | empty       | account id the session belongs to |
-| ONLYFANS_SIGNING_RULES_URL  | empty       | source of the signing rule set   |
+| .env.example key            | Placeholder                       | Purpose (UNVERIFIED)              |
+| --------------------------- | --------------------------------- | --------------------------------- |
+| UPSTREAM_DRIVER             | fake                              | fake or onlyfans                  |
+| UPSTREAM_BASE_URL           | http://laravel.test/fake-upstream | client base URL                   |
+| UPSTREAM_ALLOWED_HOSTS      | laravel.test                      | comma list for the host allowlist |
+| ONLYFANS_ENABLED            | false                             | second opt-in switch              |
+| ONLYFANS_BASE_URL           | empty                             | real API base URL, https only     |
+| ONLYFANS_SESSION_COOKIE     | empty                             | session cookie value              |
+| ONLYFANS_USER_AGENT         | empty                             | user agent bound to the session   |
+| ONLYFANS_USER_ID            | empty                             | account id the session belongs to |
+| ONLYFANS_SIGNING_RULES_URL  | empty                             | source of the signing rule set    |
+| ONLYFANS_SIGNING_RULES_SHA256 | empty                           | pin for the signing rule set      |
 
 - Values come only from env through config/upstream.php. Credentials are never committed, never logged (08 Redaction) and never stored in the database. If a later ticket stores them, the column uses the encrypted cast (18 A04).
 
@@ -167,3 +170,4 @@ Every statement about the real OnlyFans API in this section is UNVERIFIED. No re
 - Fetch only public profile fields. The parser keeps username, name, likes and revision and drops the rest (D-32).
 - No scraping of private content, messages or media. No credential sharing between customers.
 - Rate limits from the platform win over local settings. 429 handling (06) applies unchanged.
+- The workload refuses to run unless upstream.driver is fake (T-67), so no synthetic load ever reaches the real platform.

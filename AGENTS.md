@@ -79,10 +79,11 @@
 - PRF-12 done: Inertia 3 with React 19 and TypeScript 7, HandleInertiaRequests on web, Scout database engine, Profiles/Index, Profiles/Show and Workload/Show in the ledger direction (PRODUCT.md, .impeccable/surfaces), profiles.view, prf-pages and prf-workload limiters, dev CSP origins local only, workload trigger with queued sampling (D-51 to D-53) (T-46 to T-50, T-56, T-60, T-68, T-69, T-72, T-73).
 - PRF-13 done: browser tests for the three pages on desktop and mobile with no JavaScript errors or console output (T-53 to T-55), FrontendOutputTest forbids dangerouslySetInnerHTML, inline styles and eval in resources/js.
 - PRF-14 done: legacy run 8 and fixed run 9 measured in Docker (M-1 0 vs 50, M-4 50 vs 0, M-5 50 vs 0 of 50), T-63 chaos run 10 recovered. Cache reads accept the numeric strings Redis returns (cooldown gate, fake scenario, workload counters). compose.yaml pins the app DB credentials and the Redis queue.
+- PRF-15 done: composer ci:check 426 of 426, composer audit and npm audit --omit=dev clean, secret greps empty, DerickXerxes_Maquilang.zip built from HEAD with git archive (695 entries, no vendor, node_modules, docs/prompts or .env). 01-brief.md still lacks the verbatim brief, so the 19 checklist mapping stays UNVERIFIED.
 
 ## Pending Queue
 
-- PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
+- None from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
 
 ## Known Bugs
 

@@ -12,7 +12,7 @@ final readonly class ProfileRefreshFailed implements ShouldDispatchAfterCommit
     public function __construct(
         public int $profile_id,
         public int $account_id,
-        public RefreshOutcomeEnum $outcome,
+        public ?RefreshOutcomeEnum $outcome,
         public ?string $failure_code,
         public bool $terminal,
     ) {}

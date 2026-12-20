@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Laravel\Scout\Searchable;
 
 /**
  * @property int $id
@@ -62,6 +63,19 @@ final class Profile extends Model
 {
     /** @use HasFactory<ProfileFactory> */
     use HasFactory;
+
+    use Searchable;
+
+    /**
+     * @return array{username: string, display_name: string|null}
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'username' => $this->username,
+            'display_name' => $this->display_name,
+        ];
+    }
 
     /**
      * @return BelongsTo<CustomerAccount, $this>

@@ -63,3 +63,51 @@
 - likes and revision have no CHECK constraint. Unsigned types reject negatives at the database. revision greater than 0 is enforced by the parser before any write (05).
 - Fillable: account_id, username, display_name. State columns are written only through query builder updates inside Actions, never mass assigned from input.
 - Casts: likes integer, revision integer, consecutive_failures integer, every timestamp immutable_datetime.
+
+
+## profile_refresh_attempts
+
+Append-only. No UPDATE or DELETE path exists in code. ProfileRefreshAttempt has no updated_at.
+
+| Column            | Type                 | Null | Notes                                                     |
+| ----------------- | -------------------- | ---- | --------------------------------------------------------- |
+| id                | bigint unsigned PK   | no   |                                                           |
+| profile_id        | bigint unsigned FK   | no   | references profiles.id, restrict on delete                |
+| account_id        | bigint unsigned FK   | no   | references customer_accounts.id, restrict on delete       |
+| job_uuid          | char(36)             | yes  | queue job uuid, stable across releases. null when run inline |
+| attempt           | smallint unsigned    | no   | queue attempts() value at the time of the row             |
+| outcome           | varchar(32)          | no   | RefreshOutcomeEnum value                                  |
+| http_status       | smallint unsigned    | yes  | null for timeout and cooldown_skipped                     |
+| revision_seen     | bigint unsigned      | yes  | revision in the body when it parsed as an integer        |
+| payload_sha256    | char(64)             | yes  | sha256 of the bytes read (D-23)                           |
+| payload_bytes     | int unsigned         | yes  | bytes read, capped at D-7 plus 1                          |
+| payload_excerpt   | varchar(512)         | yes  | failure outcomes only, redacted                           |
+| duration_ms       | int unsigned         | no   | upstream call wall time. 0 for cooldown_skipped           |
+| peak_memory_bytes | bigint unsigned      | no   | memory_get_peak_usage(true) at row time                   |
+| created_at        | timestamp            | no   | Clock now                                                 |
+
+| Index                                  | Columns                 | Purpose                         |
+| -------------------------------------- | ----------------------- | ------------------------------- |
+| profile_refresh_attempts_profile_index | profile_id, id          | detail timeline, newest first   |
+| profile_refresh_attempts_account_index | account_id, created_at  | per-account 429 rate, report    |
+| profile_refresh_attempts_outcome_index | outcome, created_at     | M-1, alert queries              |
+| profile_refresh_attempts_job_index     | job_uuid                | transient attempt count per job (06) |
+
+- Fillable: every column except id. Rows are built from typed DTOs inside RefreshProfileAction, never from request input.
+
+### RefreshOutcomeEnum
+
+| Case            | Value            | Counts as true success (M-1) | Written by            |
+| --------------- | ---------------- | ---------------------------- | --------------------- |
+| Success         | success          | yes                          | fixed and legacy path |
+| Duplicate       | duplicate        | no                           | fixed path            |
+| Stale           | stale            | no                           | fixed and legacy path |
+| RateLimited     | rate_limited     | no                           | fixed path            |
+| ServerError     | server_error     | no                           | fixed path            |
+| Timeout         | timeout          | no                           | fixed path            |
+| Malformed       | malformed        | no                           | fixed path            |
+| Permanent       | permanent        | no                           | fixed path            |
+| CooldownSkipped | cooldown_skipped | no                           | fixed path            |
+| Corrupted       | corrupted        | no                           | legacy path only      |
+
+- Legacy rows record the truth, not what the legacy handler claims. LegacyRefreshProfileAction classifies with the fixed engines before the legacy write. A legacy write that stores a value other than the parsed likes, or overwrites a higher revision, is recorded as corrupted with the real http_status (D-33).

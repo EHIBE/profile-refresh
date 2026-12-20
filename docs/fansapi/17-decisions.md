@@ -87,6 +87,7 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-51 | The workload page defaults use the form keys latency_min_ms and latency_max_ms | the page posts them back to the same rules as workload:run | a nested latency object | one shape for defaults, request and validation | 14 |
 | D-52 | @inertiajs/vite is not installed; app.tsx resolves pages with import.meta.glob | the manual Inertia setup needs no plugin and SSR is out of scope | the plugin for automatic page resolution | one dependency fewer, same build | 14, 16 |
 | D-53 | Pages use system sans with tabular figures and no web font | font-src is self only and the pages are an operations tool | a self-hosted web font | no font requests, no layout shift | 14 |
+| D-54 | The legacy handler sets next_refresh_due_at with the same interval rule as the fixed path | it left the profile due at once, so the every-minute scheduler re-claimed legacy run profiles with the fixed handler mid-run (run 11: 49 fixed successes inside a legacy run) | exclude workload accounts from the scheduler | the incident code also scheduled after its false success, and runs stay isolated without a new FeatureMap edge | 05, 09 |
 
 
 ## Risks

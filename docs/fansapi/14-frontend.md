@@ -60,3 +60,23 @@ Exact keys. T-44 to T-46 assert them with assertInertia and no etc(). Timestamps
 | defaults    | mode, seed, busy_jobs, calm_profiles, rate_limit_seconds, latency_min, latency_max       |
 
 - TypeScript types are hand-written in resources/js/types/fansapi.ts, one type per DTO, named after it: ProfileListItemData, ProfileDetailData, AttemptData, WorkloadRunData, WorkloadCountersData. The PHP props tests are the contract that keeps them honest. Generation is skipped because one TS file of five types costs less than a generator dependency.
+
+
+## Status badges
+
+ProfileStatusEnum, computed in ProfileListQuery from the Clock, never in the browser.
+
+| Status  | Rule                                                                 | Badge text |
+| ------- | -------------------------------------------------------------------- | ---------- |
+| failing | consecutive_failures above 0                                         | Failing    |
+| fresh   | not failing, last_succeeded_at set, next_refresh_due_at after now    | Fresh      |
+| stale   | anything else, never-succeeded profiles included                     | Stale      |
+
+- Badges carry text, not colour alone (accessibility). Colours come from Tailwind 4 theme tokens in resources/css/app.css.
+
+## Live counters
+
+- Workload/Show uses Inertia usePoll every 2000 ms with only active, a partial reload. No JSON API and no websocket is added.
+- Polling stops when active is null.
+- The poll only reads. A UI-started run is sampled by SampleWorkloadJob, so no GET ever writes (T-73). Page GETs go through the prf-pages limiter (T-72).
+- The trigger form uses useForm and posts to workload.run.store. Validation errors render under each field from the 422 response.

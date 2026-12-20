@@ -117,3 +117,16 @@ Filled by the build run with real output.
 - Locks make double processing rare, not impossible. The revision check is what makes the rare case harmless.
 - The workload runs 4 workers on one machine. It says nothing about running at 50 million refreshes a day. The scaling doc explains what I would measure first.
 - The page, trigger and Horizon dashboard only open in the local environment. There is no login.
+
+
+## Production plan
+
+**First 15 minutes.** Pause the queue workers so no more zeros get written. Stale data can be fixed later. Zeros cannot. Then check a sample upstream response, compare finished jobs with true successes, look at the oldest waiting job, find the account with the most 429s and give it a cooldown.
+
+**Rollout.** Deploy the fix with workers still paused. Turn it on for one calm account, watch for 30 minutes, add the busy account, watch again, then turn it on for everyone. Finally, re-fetch every profile that was stored as 0 during the incident.
+
+**Rollback triggers.** Any of these means pause again, never switch back to the old handler: finished jobs running ahead of true successes by more than 2 percent, more than 5 percent of jobs failing, the oldest waiting refresh passing 15 minutes and rising, slow upstream calls near the timeout, or any profile whose revision went down.
+
+**Recovery check.** No profiles stuck at 0, finished jobs equal true successes, revisions only move forward and the backlog has drained, all holding for an hour.
+
+The full runbook with queries and thresholds is in docs/fansapi/12-production-runbook.md.

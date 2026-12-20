@@ -14,6 +14,7 @@
 - Database: MySQL 9.7 testing database with RefreshDatabase. Parallel runs get testing_test_1 and onward (search-docs: Testing, Parallel Testing and Databases, D-29).
 - Cache store array in tests, so locks and funnels run without Redis.
 - No login exists, so the guest is the only web actor. 302 to login and 401 rows do not apply. Every page and the trigger still get 403, 404, 422 and 429 rows where they make sense.
+- Environment: allowed paths run under app.env testing. Denials run over the dataset non_local_envs: production, staging and an empty string. CSRF tests (T-50) switch app.env to local, because Laravel skips CSRF verification while running unit tests (UNVERIFIED for 13.48, confirmed by T-50 itself). No CSRF exception is configured.
 
 ## Command
 

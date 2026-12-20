@@ -101,22 +101,24 @@ Invariants asserted by T-38 for every supervisor in every Horizon environment:
 
 ## Account isolation
 
-| Mechanism                | Key                                 | Behaviour                                                                    |
-| ------------------------ | ----------------------------------- | ---------------------------------------------------------------------------- |
-| AccountCooldownGate      | upstream:cooldown:{account_id}      | on 429 the job stores cooldown-until epoch with TTL equal to the delay. Sibling jobs read it and release for the remaining time without calling the upstream |
-| AccountConcurrencyFunnel | upstream:funnel:{account_id}        | Cache::store('redis')->funnel()->limit(2)->releaseAfter(30)->block(0). A job that gets no slot releases with roll 1 to 5 s |
-| Heavy queue (optional)   | queue refresh-heavy                 | config refresh.heavy_queue_enabled, default false. When true, jobs of is_heavy accounts go to refresh-heavy with its own supervisor |
+| Mechanism                | Key                            | Behaviour                                                                                                                                   |
+| ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| AccountCooldownGate      | upstream:cooldown:{account_id} | on 429 the job stores cooldown-until epoch with TTL equal to the delay. Sibling jobs read it, record cooldown_skipped through RecordCooldownSkipAction and release for the remaining time without calling the upstream |
+| AccountConcurrencyFunnel | upstream:funnel:{account_id}   | Cache::store('redis')->funnel()->limit(2)->releaseAfter(30)->block(0). A job that gets no slot releases with roll 1 to 5 s                  |
+| CooldownAccountAction    | upstream:cooldown:{account_id} | operator command profiles:cooldown sets the same key by hand (12 First 15 minutes)                                                         |
+| Heavy queue (optional)   | queue refresh-heavy            | config refresh.heavy_queue_enabled, default false. When true, jobs of is_heavy accounts go to refresh-heavy with its own supervisor (T-77) |
 
+- Keys are built from integer account ids only, never from usernames, so no input can shape a key.
 - The funnel uses the Cache funnel, which works with any lock-capable store (search-docs: Cache, Concurrency Limiting). The redis store runs it in Docker. The array store runs it in Pest, so tests need no Redis (D-16). This replaces the Redis::funnel named in the prompt.
 - With 4 workers and limit 2 per account, the busy account can hold at most 2 workers. The calm account always has 2 free.
 - The cooldown is per account, not per profile, because upstream rate limits are assumed per customer session. UNVERIFIED for the real platform.
+- Setting the cooldown on a 429 is part of PRF-8. T-32 in PRF-7 asserts only the release delay. T-34 asserts the key and the skip.
 
 ### Trade-offs
 
-- A release still costs a worker slot for the pop, the cache read and the release. That is milliseconds per job, but 40 cooled jobs still cycle. The release delay equals the remaining cooldown, so jobs wait in the delayed set instead of spinning.
+- A release still costs a worker slot for the pop, the cache read and the release. That is a short time per job, expected in milliseconds but not measured, and 40 cooled jobs still cycle. The release delay equals the remaining cooldown, so jobs wait in the delayed set instead of spinning.
 - Released jobs re-enter the same queue, so FIFO order across accounts is lost. That is the point: a calm job queued later runs before a cooled busy job.
 - Horizon balance false with fixed processes keeps the 4 worker count exact for the workload. With balance auto, Horizon may move processes toward the queue with the longest wait, which can hand the heavy queue more workers during a 429 storm. If heavy is enabled, pin its supervisor maxProcesses to 2.
-
 
 ## Horizon
 

@@ -14,8 +14,9 @@ it('shows the attempt timeline newest first with outcome labels', function (stri
     ProfileRefreshAttempt::factory()->for($profile, 'profile')->outcome(RefreshOutcomeEnum::RateLimited)->createOne(['http_status' => 429, 'created_at' => now()->subMinute()]);
     ProfileRefreshAttempt::factory()->for($profile, 'profile')->outcome(RefreshOutcomeEnum::Success)->createOne(['http_status' => 200, 'created_at' => now()]);
 
-    visit('/profiles/'.$profile->id)
-        ->on()->{$device}()
+    $page = $device === 'mobile' ? visit('/profiles/'.$profile->id)->on()->mobile() : visit('/profiles/'.$profile->id)->on()->desktop();
+
+    $page
         ->assertSee('madison420ivy')
         ->assertSeeIn('tbody tr:first-child', 'success')
         ->assertSeeIn('tbody tr:last-child', 'rate limited')

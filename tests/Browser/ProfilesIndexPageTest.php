@@ -13,8 +13,9 @@ beforeEach(function (): void {
 });
 
 it('lists profiles with a text status and narrows them by search', function (string $device): void {
-    visit('/profiles')
-        ->on()->{$device}()
+    $page = $device === 'mobile' ? visit('/profiles')->on()->mobile() : visit('/profiles')->on()->desktop();
+
+    $page
         ->assertSee('madison420ivy')
         ->assertSee('failing')
         ->assertSee('<img src=x onerror=alert(1)>')

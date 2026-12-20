@@ -11,8 +11,9 @@ pest()->use(RefreshDatabase::class);
 it('starts a run from the trigger and updates the counters on poll', function (string $device): void {
     Queue::fake();
 
-    $page = visit('/workload')
-        ->on()->{$device}()
+    $page = $device === 'mobile' ? visit('/workload')->on()->mobile() : visit('/workload')->on()->desktop();
+
+    $page = $page
         ->assertSee('No run is active')
         ->fill('busy_jobs', '3')
         ->fill('calm_profiles', '2')

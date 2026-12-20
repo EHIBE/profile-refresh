@@ -6,6 +6,8 @@ import {
     OutcomeStamp,
     Sheet,
     StatusStamp,
+    outcomeMeaning,
+    statusMeaning,
     td,
     tdNum,
     th,
@@ -46,7 +48,18 @@ export default function Show({ profile, attempts }: Props) {
     ];
 
     return (
-        <LedgerShell title={profile.username} active="/profiles">
+        <LedgerShell
+            title={profile.username}
+            active="/profiles"
+            intro={
+                <>
+                    {statusMeaning[profile.status]} Below is the stored state,
+                    then every refresh attempt newest first. Each row is written
+                    by the job itself, which is how the workload report tells a
+                    real refresh from a job that merely finished.
+                </>
+            }
+        >
             <Head title={profile.username} />
             <p className="-mt-4 mb-6 text-sm text-ink-soft">
                 {profile.display_name ?? "No display name"} ·{" "}
@@ -84,6 +97,12 @@ export default function Show({ profile, attempts }: Props) {
                             <th scope="col" className={th}>
                                 Outcome
                             </th>
+                            <th
+                                scope="col"
+                                className={`${th} hidden md:table-cell`}
+                            >
+                                What happened
+                            </th>
                             <th scope="col" className={thNum}>
                                 HTTP
                             </th>
@@ -106,6 +125,11 @@ export default function Show({ profile, attempts }: Props) {
                                 </td>
                                 <td className={td}>
                                     <OutcomeStamp outcome={attempt.outcome} />
+                                </td>
+                                <td
+                                    className={`${td} hidden text-ink-soft md:table-cell`}
+                                >
+                                    {outcomeMeaning[attempt.outcome]}
                                 </td>
                                 <td className={tdNum}>
                                     <Figure value={attempt.http_status} />

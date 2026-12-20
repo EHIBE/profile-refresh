@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Features\Upstream\Actions\Engines\ClassifyUpstreamResponseEngine;
 use App\Features\Upstream\Contracts\UpstreamProfileClient;
+use App\Features\Upstream\DTOs\ClassifyResponseInput;
+use App\Features\Upstream\Enums\FailureCodeEnum;
 use App\Features\Upstream\Enums\TransportFailureEnum;
+use App\Features\Upstream\Enums\UpstreamOutcomeEnum;
 use App\Features\Upstream\Exceptions\InvalidUsernameException;
 use App\Features\Upstream\Exceptions\UpstreamHostNotAllowedException;
 use Illuminate\Http\Client\Request;
@@ -61,7 +65,11 @@ it('does not follow a redirect and sends the D-14 timeouts', function (): void {
 
     $response = app(UpstreamProfileClient::class)->fetch('madison420ivy');
 
+    $classification = new ClassifyUpstreamResponseEngine()->execute(new ClassifyResponseInput($response->status, $response->transport_failure, null));
+
     expect($response->status)->toBe(302)
+        ->and($classification->outcome)->toBe(UpstreamOutcomeEnum::Malformed)
+        ->and($classification->failure_code)->toBe(FailureCodeEnum::RedirectRefused)
         ->and($options)->toMatchArray(['connect_timeout' => 3, 'timeout' => 10, 'allow_redirects' => false, 'decode_content' => false, 'stream' => true]);
 
     Http::assertSentCount(1);

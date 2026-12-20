@@ -51,3 +51,24 @@ Filled by the build run with real output.
 | C-3 | retries on 429 and 500 with no backoff and no per-account isolation   | one rate-limited account occupied workers and delayed the rest       |
 
 - S-5 (no deployment) points away from our code changes and toward an external change. C-1 is that change.
+
+
+## Contributing factors
+
+- No schema validation at the trust boundary. Upstream JSON was treated as trusted.
+- No revision check. Out-of-order responses could overwrite newer data.
+- Success measured by job completion instead of by a verified write.
+- Attempt history absent, so there was no per-profile trail to read.
+- Retry policy identical for rate limits, server errors and bad data.
+- No per-account concurrency cap or cooldown.
+
+## Fix
+
+| Change                                   | Doc                     | Tests            |
+| ---------------------------------------- | ----------------------- | ---------------- |
+| strict parser for both formats           | 05 Parser rules         | T-6 to T-18      |
+| revision guard in one conditional UPDATE | 05 Revision guard       | T-21, T-22, T-39 |
+| outcome classes with backoff and budget  | 06 Outcome classes      | T-32 to T-36     |
+| per-account cooldown and funnel          | 06 Account isolation    | T-34, T-37       |
+| attempts table and honest M-1            | 03, 08 Metrics          | T-20, T-42       |
+| structured logs with redaction           | 08                      | T-40, T-41       |

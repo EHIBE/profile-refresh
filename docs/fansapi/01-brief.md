@@ -38,3 +38,18 @@
 
 - S-5 holds because C-1 is an upstream change. Nothing in this repo had to deploy for the failure to start.
 - S-2 and S-3 together are the signature: success counters rise while stored data decays.
+
+
+## Legacy handler behaviour
+
+Reproduced by the T-1 to T-5 tests in the legacy group. Values are synthetic.
+
+| Case | Upstream response                         | Stored likes | Recorded outcome | Correct? | Test |
+| ---- | ----------------------------------------- | ------------ | ---------------- | -------- | ---- |
+| L-1  | 200, likes 120000 at top level, revision 10 | 120000     | success          | yes      | T-1  |
+| L-2  | 200, profile.likes 121000, revision 11    | 0            | success          | data loss | T-2 |
+| L-3  | 429, no Retry-After                       | 0            | success          | data loss | T-3 |
+| L-4  | 500, empty body                           | 0            | success          | data loss | T-4 |
+| L-5  | 200, revision 10 arriving after revision 11 | 120000 over 121000 | success | stale overwrite | T-5 |
+
+- Completed job count rises in all five cases. T-1 to T-5 each assert it.

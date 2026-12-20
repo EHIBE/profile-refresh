@@ -175,22 +175,23 @@ Append-only. No UPDATE or DELETE path exists in code. ProfileRefreshAttempt has 
 
 All in database/factories/, final, with states. Values are synthetic.
 
-| Factory                       | States                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| CustomerAccountFactory        | heavy()                                                                |
-| ProfileFactory                | neverSucceeded(), succeeded(int $likes, int $revision), failing(string $code), pending(), dueNow(), notDue() |
-| ProfileRefreshAttemptFactory  | outcome(RefreshOutcomeEnum $outcome), forJob(string $job_uuid)         |
-| WorkloadRunFactory            | legacy(), fixed(), finished()                                          |
-| WorkloadSampleFactory         | none                                                                   |
+| Factory                      | States                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| CustomerAccountFactory       | heavy()                                                                |
+| ProfileFactory               | neverSucceeded(), succeeded(int $likes, int $revision), failing(string $code), pending(), dueNow(), notDue() |
+| ProfileRefreshAttemptFactory | outcome(RefreshOutcomeEnum $outcome), forJob(string $job_uuid)         |
+| WorkloadRunFactory           | legacy(), fixed(), finished(int $completed_jobs, int $upstream_calls)  |
+| WorkloadSampleFactory        | none                                                                   |
 
 ## Seeders
 
-| Seeder          | Rows                                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| DatabaseSeeder  | calls ProfilesSeeder                                                                         |
-| ProfilesSeeder  | customer_accounts Busy Agency (synthetic, is_heavy true) and Calm Agency (synthetic)          |
-|                 | profile madison420ivy on Calm Agency, display_name Madison Ivy (synthetic), likes 120000, revision 10, last_succeeded_at seed time, next_refresh_due_at null |
-|                 | 4 synthetic profiles per account named busy-demo-1 to busy-demo-4 and calm-demo-1 to calm-demo-4, never succeeded |
+| Seeder         | Rows                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| DatabaseSeeder | calls ProfilesSeeder                                                                         |
+| ProfilesSeeder | customer_accounts Busy Agency (synthetic, is_heavy true) and Calm Agency (synthetic)         |
+|                | profile madison420ivy on Calm Agency, display_name Madison Ivy (synthetic), likes 120000, revision 10, last_succeeded_at seed time, next_refresh_due_at null |
+|                | 4 synthetic profiles per account named busy-demo-1 to busy-demo-4 and calm-demo-1 to calm-demo-4, never succeeded |
 
+- ProfilesSeeder uses firstOrCreate keyed on account name and on (account_id, username), and sets state columns only on create. The init step reruns it on every docker compose up (15), so a rerun never duplicates rows or resets refreshed data.
 - next_refresh_due_at null on madison420ivy makes the first scheduler tick fetch it. The fake upstream answers with the new format at revision 11 (04), so the demo shows 120000 rev 10 becoming 121000 rev 11.
-- Workload profiles are created per run by StartWorkloadAction, not by the seeder.
+- Workload profiles are created per run by StartWorkloadAction through CreateCustomerAccountAction and RegisterProfileAction, not by the seeder.

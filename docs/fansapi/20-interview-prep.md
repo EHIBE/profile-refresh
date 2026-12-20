@@ -28,3 +28,19 @@ docker compose exec laravel.test php artisan test --compact app/Features/Profile
 - First command: green. The assertions read likes 0, the handler reported success, the job completed, and the attempt row says corrupted. That is the bug, pinned.
 - Second command: green, likes 121000 revision 11. That is the fix on the same fixture.
 - Backup if Docker is slow: open tests/Fixtures/upstream/new_format_rev11.json and Support/LegacyLikesHandler side by side and point at the default of 0.
+
+
+## Fix walkthrough
+
+| Order | File                                                           | Point to make                                                   |
+| ----- | -------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1     | app/Features/Upstream/Actions/Engines/ParseProfilePayloadEngine.php | both formats, strict ints, conflict rejected, validation before write |
+| 2     | app/Features/Profiles/Actions/RefreshProfileAction.php         | one transaction, conditional UPDATE, honest attempt row         |
+| 3     | app/Features/Profiles/Jobs/RefreshProfileJob.php               | outcome classes, release with backoff, retryUntil, failed()     |
+| 4     | app/Features/Profiles/Support/AccountCooldownGate.php          | 429 cools the account, siblings skip the upstream               |
+| 5     | app/Features/Profiles/Support/AccountConcurrencyFunnel.php     | limit 2 per account, calm accounts always get workers           |
+| 6     | config/horizon.php and config/queue.php                        | timeout chain 3, 10, 20, 25, 40                                 |
+| 7     | tests/Unit/TimeoutChainTest.php                                | the chain is a test, not a comment                              |
+| 8     | storage/logs/refresh.log                                       | grep one profile through 429, 500 and recovery (08)             |
+
+- Line to land: locks reduce double processing, the revision guard makes what is left harmless.

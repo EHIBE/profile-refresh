@@ -124,3 +124,23 @@
 - Scope: 19 checklist, composer audit, npm audit --omit=dev, the git archive command, the final verification.
 - Docs: 19.
 - Planned commits: none unless the checklist finds a fix. The zip is not committed.
+
+
+## Planned names register
+
+Every class, file, config key and command named in the docs that does not exist today. A name missing from this list is a doc bug.
+
+| Kind      | Names                                                                                                       | Ticket  |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ------- |
+| Commands  | profiles:dispatch-due, profiles:cooldown, upstream:probe, workload:run, workload:report                     | PRF-8 to PRF-11 |
+| Abilities | profiles.refresh, profiles.manage, profiles.view, upstream.probe, workload.fake, workload.run, workload.view | PRF-3, PRF-6, PRF-8, PRF-10 to PRF-12 |
+| Cache keys | upstream:cooldown:{account_id}, upstream:funnel:{account_id}, workload:fake:{run_id}:*, workload:active     | PRF-3, PRF-8, PRF-11 |
+| Env keys  | UPSTREAM_*, ONLYFANS_*, REFRESH_HANDLER, REFRESH_ACCOUNT_ALLOWLIST, REDIS_PASSWORD, FORWARD_DB_PORT, APP_PORT, VITE_PORT | PRF-1, PRF-3, PRF-9 |
+| Log       | refresh channel in config/logging.php                                                                       | PRF-10  |
+| Config    | upstream.driver, upstream.base_url, upstream.allowed_hosts, upstream.onlyfans.*, refresh.handler, refresh.account_allowlist, refresh.heavy_queue_enabled, refresh.body_max_bytes, workload.* | PRF-3, PRF-4, PRF-8, PRF-9, PRF-11 |
+| Limiter   | prf-workload and prf-pages on App\Shared\Http\RateLimiters                                                  | PRF-12  |
+| Shared    | App\Shared\Logging\RedactSecretsProcessor, App\Shared\Http\Middleware\HandleInertiaRequests, ActorData::guest(), ActorKindEnum | PRF-6, PRF-10, PRF-12 |
+| Support   | tests/Support/UpstreamFixtures, StaleClaimsQuery                                                            | PRF-3, PRF-9 |
+| Files     | compose.yaml, docker/, docker/8.5/php.ini, docker/mysql/create-testing-database.sql, config/upstream.php, config/refresh.php, config/workload.php, resources/views/app.blade.php, resources/js/app.tsx, resources/js/types/fansapi.ts, three page files, StatusBadge, AttemptTimeline | PRF-1, PRF-3, PRF-4, PRF-11, PRF-12 |
+| Tests     | T-64 to T-83 test files named in 10 Security and coverage additions                                         | per 10 Red then green order |
+| Slices    | every class in 02 Layer table                                                                               | PRF-2 to PRF-12 |

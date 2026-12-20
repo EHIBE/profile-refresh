@@ -6,6 +6,7 @@ namespace App\Features\Workload\Providers;
 
 use App\Features\Profiles\Events\RefreshJobCompleted;
 use App\Features\Workload\Actions\RenderFakeProfileAction;
+use App\Features\Workload\Actions\ShowWorkloadAction;
 use App\Features\Workload\Actions\StartWorkloadAction;
 use App\Features\Workload\Console\RunWorkloadCommand;
 use App\Features\Workload\Console\WorkloadReportCommand;
@@ -32,7 +33,7 @@ final class WorkloadFeatureProvider extends ServiceProvider
             ->needs('$injects_latency')
             ->give(fn (Application $app): bool => $app->make(Repository::class)->get('app.env') === 'local');
 
-        $this->app->when(StartWorkloadAction::class)
+        $this->app->when([StartWorkloadAction::class, ShowWorkloadAction::class])
             ->needs('$workload_enabled')
             ->give(fn (Application $app): bool => self::servesFake($app->make(Repository::class)));
 
@@ -41,7 +42,7 @@ final class WorkloadFeatureProvider extends ServiceProvider
             ->give(fn (Application $app): string => (string) parse_url($app->make(Repository::class)->string('upstream.base_url'), PHP_URL_HOST));
     }
 
-    public function boot(Gate $gate, Repository $config, Dispatcher $events): void
+    public function boot(Gate $gate, Dispatcher $events): void
     {
         $this->commands([RunWorkloadCommand::class, WorkloadReportCommand::class]);
 
@@ -52,9 +53,7 @@ final class WorkloadFeatureProvider extends ServiceProvider
         $events->listen(RefreshJobCompleted::class, WorkloadCounters::class.'@countCompletedJob');
         $events->listen(RequestSending::class, WorkloadCounters::class.'@countUpstreamRequest');
 
-        if (self::servesFake($config)) {
-            WebRouteGroup::register(__DIR__.'/../Http/routes.php');
-        }
+        WebRouteGroup::register(__DIR__.'/../Http/routes.php');
     }
 
     private static function servesFake(Repository $config): bool

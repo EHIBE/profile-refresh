@@ -44,7 +44,7 @@ Filter test output to failures: `php artisan test --compact --parallel 2>&1 | Se
 | Symptom                                                         | Fix                                                                     |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | The pre-commit hook refuses a partly staged file                | Stage the rest of the file or undo the unstaged part                    |
-| Browser tests fail with `PlaywrightNotInstalledException`       | pest-plugin-browser closes the server's stdin on Windows; run in CI     |
+| Browser tests fail with `Connection to 127.0.0.1:<port> failed` | Check `tests/Pest.php` still calls `WindowsPlaywrightServer::install()` |
 | Laravel Pao reshapes tool JSON inside a child process           | Pass `PAO_DISABLE=1` to the child process                               |
 | A frontend change does not show                                 | Run `npm run build`, or ask the owner to run `npm run dev`              |
 

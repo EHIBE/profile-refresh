@@ -76,14 +76,14 @@ Filled by the build run with real output.
 
 ## Follow-ups
 
-| ID   | Action                                                           | Owner doc |
-| ---- | ---------------------------------------------------------------- | --------- |
-| F-1  | alert on M-4 above 0 for 10 minutes                              | 12        |
-| F-2  | alert on any malformed outcome                                   | 08        |
-| F-3  | alert on 429 rate per account above the 12 threshold             | 12        |
-| F-4  | backfill: re-fetch every profile with likes 0 and last_succeeded_at after T0 | 12 |
-| F-5  | contract test against recorded upstream samples on each release  | 04        |
-| F-6  | customer status update and FAQ entry                             | 20        |
+| ID  | Action                                                                        | Owner doc |
+| --- | ----------------------------------------------------------------------------- | --------- |
+| F-1 | alert on production M-4 (Horizon completed minus success rows) above 0 for 10 minutes | 12 RB-1 |
+| F-2 | alert on any malformed outcome                                                | 08        |
+| F-3 | alert on 429 rate per account above the RB-7 threshold                        | 12 RB-7   |
+| F-4 | backfill: re-fetch every profile with likes 0 and last_succeeded_at after T0  | 12        |
+| F-5 | contract test against recorded upstream samples on each release               | 04        |
+| F-6 | customer status update and FAQ entry                                          | 20        |
 
 ## Results
 

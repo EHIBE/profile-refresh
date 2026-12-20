@@ -72,3 +72,22 @@ Filled by the build run with real output.
 | per-account cooldown and funnel          | 06 Account isolation    | T-34, T-37       |
 | attempts table and honest M-1            | 03, 08 Metrics          | T-20, T-42       |
 | structured logs with redaction           | 08                      | T-40, T-41       |
+
+
+## Follow-ups
+
+| ID   | Action                                                           | Owner doc |
+| ---- | ---------------------------------------------------------------- | --------- |
+| F-1  | alert on M-4 above 0 for 10 minutes                              | 12        |
+| F-2  | alert on any malformed outcome                                   | 08        |
+| F-3  | alert on 429 rate per account above the 12 threshold             | 12        |
+| F-4  | backfill: re-fetch every profile with likes 0 and last_succeeded_at after T0 | 12 |
+| F-5  | contract test against recorded upstream samples on each release  | 04        |
+| F-6  | customer status update and FAQ entry                             | 20        |
+
+## Results
+
+Filled by the build run with real output.
+
+| Metric | Broken run | Fixed run | Source |
+| ------ | ---------- | --------- | ------ |

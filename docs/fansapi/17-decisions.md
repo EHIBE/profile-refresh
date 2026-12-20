@@ -13,7 +13,7 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-1 | New slices Upstream, Profiles, Workload. Edges Profiles to Upstream and Workload to Profiles. Needs approval | CLAUDE.md vertical slices, FeatureMap allowlist | one Profiles slice holding everything | three providers, two edges, clean ownership | CLAUDE.md Architecture |
 | D-2 | MySQL 9.7 LTS for app, Pest and CI | user asked for the latest MySQL everywhere. 26.10 Innovation is newer but short-lived | MySQL 26.10, SQLite for Pest | tests need Docker or a MySQL server. SQLite locking can no longer hide MySQL concurrency behaviour | docker manifest inspect mysql:9.7 |
 | D-3 | Redis 7 for queue, cache, locks, funnel and cooldown | target stack names Redis 7. Horizon requires Redis | Redis 8, database queue | one Redis to watch at scale (13) | target stack in the docs prompt |
-| D-4 | Horizon 5.52 in its own Docker service | host PHP lacks pcntl and redis | queue:work under supervisor | dashboard, tags, metrics, balance settings | Horizon, Installation, Job Timeout |
+| D-4 | Horizon 5.52 in its own Docker service | host PHP has the redis extension but lacks pcntl | queue:work under supervisor | dashboard, tags, metrics, balance settings | Horizon, Installation, Job Timeout |
 | D-5 | Scout database engine, index username and display_name | search needs are small, no extra service wanted | Meilisearch, Typesense | LIKE and prefix search on MySQL. Scale path in 13 | Search, Laravel Scout, Database Engine |
 | D-6 | Inertia 3.8 with React 19.3 and TypeScript 7.1 | target stack. Pages need live counters and search | Blade with Alpine, Livewire | new packages need approval, guideline rules change (14) | Inertia, Client Side Setup |
 
@@ -72,6 +72,11 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-36 | Handler, seed and request_id travel in the job payload. Each job seeds its own Randomizer from seed plus profile id plus attempt | Horizon workers are separate processes, so command-time config never reaches them | a global config switch | a workload run touches only its own accounts. Determinism holds on the sync queue only | Queues, Creating Jobs |
 | D-37 | Every published port bound to 127.0.0.1, Redis unpublished with requirepass | Sail defaults bind all interfaces with known passwords | Sail defaults | nothing reachable from the LAN. Host tools reach MySQL on localhost only | 18 A02 |
 | D-38 | ActorKindEnum on ActorData with User, System, Guest. Policies decide on the kind, never on a null user id | guest must never be mistaken for system | guest as a null user | one shared kernel change, needs approval | 18 A01 |
+| D-39 | StartWorkloadAction authorizes workload.run for the caller, then calls the Profiles Actions with ActorData::system() | only the system actor holds profiles.refresh | grant profiles.refresh to guests | the guest trigger never gains refresh rights | 02 Slices |
+| D-40 | Dotted abilities registered with Gate define per ability as a typed closure that delegates to the feature policy | Gate::forUser drops the guest metadata of Class@method callbacks, and a dot cannot name a policy method | Gate policy by model class | guests are allowed only where the policy says so, T-51 | Laravel Gate |
+| D-41 | The fake upstream route drops the web middleware group | every fetch would start a session and write a session row in Docker | keep web middleware | the fake is stateless JSON, no cookies or CSRF | 04 Fake upstream |
+| D-42 | The username pattern lives on UpstreamProfileClient and Profiles re-exports it on RegisterProfileData | the Workload fake route needs it without a Workload to Upstream edge | a third copy | one definition, D-35 | 02 Slices |
+| D-43 | Cache code uses the configured default store, redis in Docker and array in tests | a hardcoded redis store breaks the host suite | Cache::store('redis') | same code everywhere, locks still atomic on redis | Cache |
 
 
 ## Risks

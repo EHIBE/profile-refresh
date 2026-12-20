@@ -14,6 +14,7 @@ final class AccessMatrix
     public static function rows(): array
     {
         return [
+            MatrixRow::ability('profiles.manage', ['system']),
             MatrixRow::ability('profiles.refresh', ['system']),
             MatrixRow::ability('workload.fake', ['guest', 'system']),
         ];

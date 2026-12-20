@@ -35,3 +35,30 @@ ORDER BY id
 - Streams with lazyById(500) and selects id only. Memory stays flat with table size (R-16).
 - Index profiles_due_index (refresh_pending_since, next_refresh_due_at, id) serves it (03).
 - A second query, StaleClaimsQuery, returns ids with refresh_pending_since older than now minus 1800 s. Those claims are abandoned (a lost job) and are reclaimed (D-20).
+
+
+## Atomic claim
+
+ClaimDueProfilesAction, #[RequiresAbility('profiles.refresh')], system actor only.
+
+```sql
+UPDATE profiles SET refresh_pending_since = :now, updated_at = :now
+WHERE id = :id
+  AND refresh_pending_since IS NULL
+  AND (next_refresh_due_at IS NULL OR next_refresh_due_at <= :now)
+```
+
+- Affected rows 1: this run owns the profile and dispatches one job. Affected rows 0: another run claimed it first, skip.
+- The claim repeats the due predicate, so a profile that became not-due between the SELECT and the UPDATE is never dispatched.
+- Reclaim of a stale claim uses the same shape with refresh_pending_since <= :now minus 1800 instead of IS NULL.
+- Dispatch happens right after the claim, outside any transaction. If dispatch throws, the claim stays and the reclaim rule frees it after 1800 s.
+
+### Dedupe layers
+
+| Layer                          | Prevents                                     |
+| ------------------------------ | -------------------------------------------- |
+| refresh_pending_since claim    | the scheduler dispatching a claimed profile  |
+| ShouldBeUnique on the job      | any other caller queueing a second copy     |
+| Revision guard                 | a duplicate that still runs changing data   |
+
+- Job selection by config refresh.handler: fixed dispatches RefreshProfileJob, legacy dispatches LegacyRefreshProfileJob (D-24).

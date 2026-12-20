@@ -47,3 +47,19 @@ Every line on the refresh channel carries these context keys. A missing value is
 | refresh.failed          | warning  | terminal failure state written                     |
 | refresh.alert           | critical | RaiseRefreshAlertListener, malformed or retry_exhausted |
 | workload.trigger_denied | warning  | workload.run refused, adds route and ip            |
+
+
+## Redaction
+
+RedactSecretsProcessor replaces matching values with the string [redacted] before the formatter runs.
+
+| Match                                   | Applies to               |
+| --------------------------------------- | ------------------------ |
+| header names Authorization, Cookie, Set-Cookie, Proxy-Authorization | any headers array in context |
+| context keys containing token, secret, password, signature, session, cookie, authorization (case-insensitive) | context and extra at any depth |
+| values equal to any configured upstream.onlyfans credential | every string in context |
+
+- Raw upstream bodies are never logged. Lines carry payload_sha256 and payload_bytes only. The redacted 512 byte excerpt lives in profile_refresh_attempts, not in logs (D-23).
+- last_failure_detail is built from the outcome, status and parse failure code, never from body text.
+- The JSON formatter escapes every string, so a hostile username cannot break a line or inject a fake field (18 A05).
+- T-41 seeds sentinel strings into the cookie, signing and token config, runs a full refresh cycle including a 401, and asserts none of the sentinels appears in the captured log output.

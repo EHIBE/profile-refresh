@@ -111,28 +111,32 @@ Inline Http::fake responses cover the rest, no file needed:
 
 ## Fake upstream
 
-- Route workload.fake-profile.show, GET /fake-upstream/profiles/{username}. Registered by WorkloadFeatureProvider only when app.env is local or testing (D-26, T-51).
-- Controller ShowFakeProfileController calls RenderFakeProfileAction, which reads the active FakeScenarioData from FakeScenarioStore (redis cache store) and builds the body with FakeProfileEngine.
+- Route workload.fake-profile.show, GET /fake-upstream/profiles/{username}. Registered by WorkloadFeatureProvider only when app.env is local or testing and upstream.driver is fake (D-26, T-51).
+- {username} is constrained with the D-35 pattern constant. A mismatch is a 404 before any store access.
+- Controller ShowFakeProfileController calls RenderFakeProfileAction (workload.fake), which reads the active FakeScenarioData from FakeScenarioStore (redis cache store) and builds the body with FakeProfileEngine.
 
-| Scenario field     | Meaning                                                          |
-| ------------------ | ---------------------------------------------------------------- |
-| rate_limited_prefix | usernames with this prefix return 429 while the clock is before rate_limited_until |
-| rate_limited_until | epoch seconds, set to run start plus W                           |
-| latency_min_ms     | lower bound of injected latency                                  |
-| latency_max_ms     | upper bound of injected latency                                  |
-| seed               | seeds FakeProfileEngine and the latency choice                   |
-| format             | new by default. old serves the old format                        |
+| Scenario field      | Meaning                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| run_id              | active workload run, part of every store key: workload:fake:{run_id}:*           |
+| rate_limited_prefix | busy-r{run_id}- : usernames with it return 429 while the clock is before rate_limited_until |
+| rate_limited_until  | epoch seconds, run start plus W                                                  |
+| latency_min_ms      | lower bound of injected latency                                                  |
+| latency_max_ms      | upper bound of injected latency                                                  |
+| seed                | seeds FakeProfileEngine and the latency choice                                   |
+| format              | new by default. old serves the old format                                        |
 
-| Username                 | Response with no scenario                    |
-| ------------------------ | -------------------------------------------- |
-| madison420ivy            | new_format_rev11.json body                   |
-| busy-demo-n, calm-demo-n | new format, likes and revision from FakeProfileEngine |
-| any other valid name     | 404                                          |
+| Username                          | Active run                                                      | No active run                              |
+| --------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
+| madison420ivy                     | new_format_rev11.json body                                      | new_format_rev11.json body                 |
+| busy-r{run_id}-{n}                | 429 before rate_limited_until, then new format from FakeProfileEngine | 404                                  |
+| calm-r{run_id}-{n}                | new format from FakeProfileEngine                               | 404                                        |
+| busy-demo-{n}, calm-demo-{n}      | new format from FakeProfileEngine with seed 2026                | new format from FakeProfileEngine with seed 2026 |
+| any other valid name              | 404                                                             | 404                                        |
 
 - Latency uses usleep in the local env only. With app.env testing the latency is 0 so no test sleeps.
-- FakeProfileEngine derives likes as crc32 of seed and username mod 300000 and revision as 1 plus the number of fetches served for that username in the run, kept in the scenario store. Pure inputs only, no random calls (D-22).
-- Laravel serves the fake from the same laravel.test container. PHP_CLI_SERVER_WORKERS 8 lets artisan serve answer 4 workers at once. UNVERIFIED that the Sail runtime passes this variable to artisan serve.
-
+- FakeProfileEngine derives likes as crc32 of seed and username mod 300000. Revision is 1 plus the fetch count for that username in the run, kept under workload:fake:{run_id}:{username}. Pure inputs only, no random calls (D-22).
+- Without an active run no counter is written, so stray GETs cannot skew a run.
+- Laravel serves the fake from the same laravel.test container. PHP_CLI_SERVER_WORKERS 8 gives 2 server processes per Horizon worker, so a fake request never waits behind another worker's injected latency plus the page and Horizon requests a reviewer makes during a run. UNVERIFIED that the Sail runtime passes this variable to artisan serve.
 
 ## Real adapter
 

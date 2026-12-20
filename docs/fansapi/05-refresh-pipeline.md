@@ -29,22 +29,25 @@ ParseProfilePayloadEngine runs only for a 2xx status. Its input is ParsePayloadI
 
 ## Outcome classification
 
-ClassifyUpstreamResponseEngine maps one ClassifyResponseInput to one UpstreamOutcomeEnum. Handling per outcome is in 06 Outcome classes.
+ClassifyUpstreamResponseEngine maps one ClassifyResponseInput to one ClassificationResultData holding an UpstreamOutcomeEnum and a failure code. Handling per outcome is in 06 Outcome classes.
 
-| Input                                         | UpstreamOutcomeEnum | Failure code              |
-| --------------------------------------------- | ------------------- | ------------------------- |
-| transport_failure ConnectTimeout or ReadTimeout | Timeout           | timeout                   |
-| transport_failure ConnectionFailed            | ServerError         | connection_failed         |
-| 200 to 299 and parse_failure null             | Success             | none                      |
-| 200 to 299 and parse_failure set              | Malformed           | the ParseFailureEnum value |
-| 300 to 399                                    | Malformed           | redirect_refused          |
-| 429                                           | RateLimited         | rate_limited              |
-| 401, 403, 404, 410                            | Permanent           | http_<status>             |
-| any other 400 to 499                          | Permanent           | http_<status>             |
-| 500 to 599, empty body included               | ServerError         | http_<status>             |
+| Input                                           | UpstreamOutcomeEnum | Failure code                       |
+| ----------------------------------------------- | ------------------- | ---------------------------------- |
+| transport_failure ConnectTimeout or ReadTimeout | Timeout             | FailureCodeEnum Timeout            |
+| transport_failure ConnectionFailed              | ServerError         | FailureCodeEnum ConnectionFailed   |
+| 200 to 299 and parse_failure null               | Success             | null                               |
+| 200 to 299 and parse_failure set                | Malformed           | the ParseFailureEnum value         |
+| 300 to 399                                      | Malformed           | FailureCodeEnum RedirectRefused    |
+| 429                                             | RateLimited         | FailureCodeEnum RateLimited        |
+| 401                                             | Permanent           | FailureCodeEnum Unauthorized       |
+| 403                                             | Permanent           | FailureCodeEnum Forbidden          |
+| 404                                             | Permanent           | FailureCodeEnum NotFound           |
+| 410                                             | Permanent           | FailureCodeEnum Gone               |
+| any other 400 to 499                            | Permanent           | FailureCodeEnum ClientError        |
+| 500 to 599, empty body included                 | ServerError         | FailureCodeEnum ServerError        |
 
 - Success here means the response is valid. Whether it is applied is decided by the revision guard.
-
+- FailureCodeEnum values are listed in 03 FailureCodeEnum. The exact status is kept in the attempt row.
 
 ## Revision guard
 

@@ -31,3 +31,23 @@ Relative times. Absolute times are unknown for this exercise and are not invente
 - What fired: customer reports. Nothing automated.
 - What should have fired: a gap between completed jobs and true successes (M-4), a rise in profiles with likes 0, and per-account 429 rate (M-6). None of these existed.
 - Why the dashboards looked healthy: the only success signal was job completion, and the handler made every job complete (C-2).
+
+
+## Impact
+
+Filled by the build run with real output.
+
+| Measure                                   | Broken run | Fixed run |
+| ----------------------------------------- | ---------- | --------- |
+
+- Known without measurement: every profile refreshed after T0 in the new format lost its likes value, because the legacy write replaced it with 0.
+
+## Root cause
+
+| ID  | Cause                                                                 | Why it hurt                                                          |
+| --- | --------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| C-1 | upstream schema drift, likes moved to profile.likes                   | the old reader found no top-level likes                              |
+| C-2 | missing likes defaulted to 0, every response marked successful        | failure became data loss and success counters lied                   |
+| C-3 | retries on 429 and 500 with no backoff and no per-account isolation   | one rate-limited account occupied workers and delayed the rest       |
+
+- S-5 (no deployment) points away from our code changes and toward an external change. C-1 is that change.

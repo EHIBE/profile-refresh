@@ -102,3 +102,23 @@ Columns not listed in a row stay unchanged. now comes from the injected Clock.
 - A failure never writes likes or revision (18 A10).
 - last_failure_* columns keep the last failure as history after a later success. Status uses consecutive_failures, not last_failure_code (14 Status badges).
 - CooldownSkipped writes only the attempt row. The profile row is not touched because no upstream call happened.
+
+
+## Memory rules
+
+- Body read from the stream up to 65536 plus 1 bytes (D-7). The client never buffers more.
+- Decode once. Keep four fields. Drop the decoded array before the transaction starts.
+- Store sha256 of the bytes read and the byte count on every attempt row. Store a 512 byte redacted excerpt only on failure outcomes (D-23).
+- Log peak_memory_bytes from memory_get_peak_usage(true) on every attempt line (08).
+- Scheduling streams ids with lazyById(500). No collection of models is built (07).
+- Horizon restarts workers by memory 128 MB and maxJobs 1000 (06 Horizon).
+
+## Events after commit
+
+| Event                   | Implements                | Payload                                                  | Listener                  |
+| ----------------------- | ------------------------- | -------------------------------------------------------- | ------------------------- |
+| ProfileRefreshSucceeded | ShouldDispatchAfterCommit | profile_id, account_id, likes, revision                  | none planned              |
+| ProfileRefreshFailed    | ShouldDispatchAfterCommit | profile_id, account_id, outcome, failure_code, terminal  | RaiseRefreshAlertListener |
+
+- RaiseRefreshAlertListener implements ShouldQueue on queue alerts. It writes one alert line at critical level on the refresh channel when outcome is Malformed or the failure code is retry_exhausted (D-34).
+- Payloads hold ids and enum values only. No upstream body text crosses the event boundary.

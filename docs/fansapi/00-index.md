@@ -90,13 +90,20 @@ Resolved on 2026-12-20 with composer show, composer show --available, npm view a
 
 ## ID registry
 
-| Prefix | Meaning     | Owner doc                     | Range in use |
-| ------ | ----------- | ----------------------------- | ------------ |
-| R-     | requirement | 01-brief.md                   | R-1 to R-23  |
-| D-     | decision    | 17-decisions.md               | D-1 to D-35  |
-| T-     | test        | 10-test-plan.md               | T-1 to T-63  |
-| K-     | risk        | 17-decisions.md (Risks)       | K-1 to K-13  |
-| M-     | metric      | 08-observability.md (Metrics) | M-1 to M-8   |
+| Prefix        | Meaning                              | Owner doc                     | Range in use                              |
+| ------------- | ------------------------------------ | ----------------------------- | ----------------------------------------- |
+| R-            | requirement                          | 01-brief.md                   | R-1 to R-23                               |
+| D-            | decision                             | 17-decisions.md               | D-1 to D-38                               |
+| T-            | test                                 | 10-test-plan.md               | T-1 to T-83                               |
+| K-            | risk                                 | 17-decisions.md (Risks)       | K-1 to K-13                               |
+| M-            | metric                               | 08-observability.md (Metrics) | M-1 to M-8                                |
+| S-, C-, L-    | symptom, cause, legacy case          | 01-brief.md                   | S-1 to S-5, C-1 to C-3, L-1 to L-5        |
+| I-            | timeout invariant                    | 06-queue-retries-isolation.md | I-1 to I-6                                |
+| RB-           | rollback trigger                     | 12-production-runbook.md      | RB-1 to RB-7                              |
+| AS-, TB-, AB- | asset, trust boundary, abuse case    | 18-threat-model.md            | AS-1 to AS-6, TB-1 to TB-5, AB-1 to AB-12 |
+| SB-           | submission item                      | 19-submission.md              | SB-1 to SB-8                              |
+| F-            | follow-up                            | 11-incident-report.md         | F-1 to F-6                                |
+| PRF-          | ticket                               | 16-build-plan.md              | PRF-0 to PRF-15                           |
 
 - IDs are stable. A retired ID is marked retired, never reused.
 - New IDs are appended at the end of the range and the range here is updated in the same commit.

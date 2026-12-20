@@ -26,24 +26,23 @@
 
 ## Retry budget
 
-| Setting                      | Value                                   | Why                                                       |
-| ---------------------------- | --------------------------------------- | --------------------------------------------------------- |
-| retryUntil()                 | dispatched_at plus 900 s                | bounds every release loop, 429 included (D-13)            |
-| transient budget             | 5 ServerError or Timeout rows per job_uuid | 6th transient failure fails the job                    |
-| maxExceptions                | 3                                       | unexpected exceptions only, for example MySQL unreachable  |
-| tries                        | not set on the job. Supervisor tries 0  | retryUntil wins when both exist                           |
-| failed()                     | FinalizeFailedRefreshAction             | failure code retry_exhausted, claim released, next due plus 3600 s |
+| Setting          | Value                                      | Why                                                                |
+| ---------------- | ------------------------------------------ | ------------------------------------------------------------------ |
+| retryUntil()     | dispatched_at plus 900 s                   | bounds every release loop, 429 included (D-13)                     |
+| transient budget | 5 ServerError or Timeout rows per job_uuid | 6th transient failure fails the job                                |
+| maxExceptions    | 3                                          | unexpected exceptions only, for example MySQL unreachable          |
+| tries            | not set on the job. Supervisor tries 0     | retryUntil wins when both exist                                    |
+| failed()         | FinalizeFailedRefreshAction                | failure code retry_exhausted, claim released, next due plus 3600 s |
 
 - search-docs: Queues, Time Based Attempts states retryUntil takes precedence over tries.
 - search-docs: Queues, Rate Limiting and Preventing Job Overlaps state that a release increments attempts. That is why the budget is time based and transient failures are counted from the attempts table, not from attempts().
-- dispatched_at is set from the Clock by ClaimDueProfilesAction and passed into the job constructor, because retryUntil() is evaluated when the payload is built. UNVERIFIED against the framework source, confirmed by T-35 in PRF-7.
+- dispatched_at is set from the Clock by ClaimDueProfilesAction and passed into the job constructor, because retryUntil() is evaluated when the payload is built. UNVERIFIED against the framework source. T-83 pins it by reading retryUntil from the queued payload.
 
 ### BackoffEngine
 
 - Input BackoffInput: outcome, prior_count, retry_after_seconds, roll. Output BackoffResult: delay_seconds.
-- roll is an integer from 0 to 1000000 drawn by the job from the injected Random\Randomizer (D-22). The engine scales it, so the engine itself stays free of random calls and is unit tested with fixed rolls.
+- roll is an integer from 0 to 1000000. The job draws it from a Random\Randomizer it builds per attempt: Mt19937 seeded with the payload seed plus profile id plus attempt when the payload carries a seed, Secure otherwise (D-22, D-36). The engine only scales the roll, so it stays free of random calls and is unit tested with fixed rolls.
 - Integer arithmetic only. ceiling = min(cap, base shifted left by prior_count). delay = max(1, intdiv(ceiling times roll, 1000000)).
-
 
 ## Timeout chain
 

@@ -17,7 +17,8 @@
 
 - The Sail runtime is published into docker/ with php artisan sail:publish in PRF-1, so the build context exists in a fresh unzip with no vendor folder. A PHP 8.5 runtime in Sail 1.72.0 is UNVERIFIED (K-7). If it is missing, PRF-1 copies the newest runtime folder and sets the PHP version argument to 8.5.
 - horizon gets stop_grace_period 35s, above the 20 s job timeout, so docker compose stop lets running jobs finish (06 Timeout chain).
-- Build args WWWUSER and WWWGROUP default to 1000 in compose.yaml, so the first build works before any .env exists.
+- The build arg WWWGROUP and the runtime env WWWUSER default to 1000 in compose.yaml, so the first build works before any .env exists.
+- node_modules is a named volume, so Linux packages never land in the Windows checkout. start-container hands the volume to sail before npm ci runs.
 - docker/8.5/php.ini sets zend.exception_ignore_args On, so stack traces never carry argument values into logs or failed_jobs (08 Redaction).
 
 
@@ -56,7 +57,7 @@ The init service runs these steps in order, inline in compose.yaml. Each step is
 
 | Service      | Test                                  | Interval | Retries |
 | ------------ | ------------------------------------- | -------- | ------- |
-| mysql        | mysqladmin ping -h localhost          | 5 s      | 20      |
+| mysql        | mysqladmin ping -h 127.0.0.1          | 5 s      | 20      |
 | redis        | redis-cli -a $REDIS_PASSWORD ping     | 5 s      | 20      |
 | laravel.test | curl -f http://localhost/up           | 10 s     | 10      |
 | horizon      | php artisan horizon:status            | 30 s     | 3       |
@@ -101,4 +102,6 @@ D-2 and D-29. The app, Pest and CI all use MySQL 9.7.
 - .gitattributes already forces eol=lf, so a git clone or git archive zip carries LF endings. An editor that rewrites files as CRLF can still break shell entrypoints inside the image. Nothing in the init step depends on a repo shell script.
 - Bind mounts from C:\ are slow. Unzipping inside the WSL filesystem, for example under \\wsl$\Ubuntu\home, is faster. Both work.
 - Port 80 is often taken on Windows by IIS or another local server. Set APP_PORT=8080 in .env and open http://localhost:8080.
-- The host has Herd PHP without pcntl or the redis extension. That is why Horizon only runs in Docker.
+- The host has Herd PHP with the redis extension but without pcntl. That is why Horizon only runs in Docker.
+- The mysql healthcheck pings 127.0.0.1, so the socket-only init server is never reported healthy.
+- If a host MySQL already owns 3306, set FORWARD_DB_PORT=3307 and run host Pest with DB_PORT=3307.

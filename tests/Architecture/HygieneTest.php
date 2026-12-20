@@ -58,3 +58,22 @@ foreach ($engines_folders === false ? [] : $engines_folders as $engines_folder) 
             'config',
         ]);
 }
+
+it('allows only the documented mass assignment in features', function (): void {
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2).'/app/Features', FilesystemIterator::SKIP_DOTS));
+    $offenders = [];
+
+    foreach ($files as $file) {
+        if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php' || str_contains($file->getPathname(), DIRECTORY_SEPARATOR.'Tests'.DIRECTORY_SEPARATOR)) {
+            continue;
+        }
+
+        $code = (string) file_get_contents($file->getPathname());
+
+        if (preg_match('/\$guarded\b|unguard\s*\(|->all\(\)/', $code) === 1) {
+            $offenders[] = $file->getPathname();
+        }
+    }
+
+    expect($offenders)->toBeEmpty();
+});

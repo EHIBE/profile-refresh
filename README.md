@@ -30,3 +30,34 @@ init-1  exited with code 0
 ```
 
 Later starts take seconds. To run it in the background, use `docker compose up -d` instead.
+
+
+## What to open
+
+| What                  | URL                              |
+| --------------------- | -------------------------------- |
+| Profiles              | http://localhost/profiles        |
+| Workload page         | http://localhost/workload        |
+| Horizon (the queue dashboard) | http://localhost/horizon |
+
+The seeded profile madison420ivy starts with 120,000 likes at revision 10. Once the scheduler runs (it is expected to run every minute, timing not yet measured) it refreshes it from the fake upstream and it shows 121,000 likes at revision 11. A revision is the upstream's version number for a profile. Higher means newer.
+
+## Run the incident demo
+
+The demo runs the same busy workload twice. Once with the old, broken handler, once with the fix. Run time is filled by the build run with real output.
+
+```sh
+docker compose exec laravel.test php artisan workload:run --mode=legacy
+docker compose exec laravel.test php artisan workload:run --mode=fixed
+docker compose exec laravel.test php artisan workload:report --last=2
+```
+
+Each run prints its run id when it finishes. The report prints a side-by-side table for the two runs. The numbers in that table are the evidence below.
+
+## Run the tests
+
+```sh
+docker compose exec laravel.test php artisan test --compact --parallel
+```
+
+You should see every test pass, with a summary line at the end that counts passed tests and shows zero failures.

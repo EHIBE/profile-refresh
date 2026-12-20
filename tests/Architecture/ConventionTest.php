@@ -16,7 +16,17 @@ if (FeatureClasses::namespacesWith('Models') !== []) {
     arch('models extend the Eloquent model')
         ->expect(FeatureClasses::namespacesWith('Models'))
         ->classes()
-        ->toExtend(Model::class);
+        ->toExtend(Model::class)
+        ->ignoring(FeatureClasses::namespacesWith('Models/Queries'));
+}
+
+if (FeatureClasses::namespacesWith('Models/Queries') !== []) {
+    arch('read queries are final readonly classes named Query')
+        ->expect(FeatureClasses::namespacesWith('Models/Queries'))
+        ->classes()
+        ->toBeFinal()
+        ->toBeReadonly()
+        ->toHaveSuffix('Query');
 }
 
 arch('feature providers are service providers named FeatureProvider')

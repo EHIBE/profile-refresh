@@ -83,7 +83,7 @@
 
 ## Pending Queue
 
-- None from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
+- Empty. PRF-1 to PRF-15 of docs/fansapi/16-build-plan.md are done. A new ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
 
 ## Known Bugs
 

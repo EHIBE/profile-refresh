@@ -9,6 +9,20 @@ use App\Features\Workload\Enums\WorkloadModeEnum;
 
 final class StartWorkloadRules
 {
+    public const array DEFAULTS = [
+        'mode' => 'fixed',
+        'seed' => 2026,
+        'busy_jobs' => 40,
+        'calm_profiles' => 10,
+        'rate_limit_seconds' => 20,
+        'latency_min_ms' => 50,
+        'latency_max_ms' => 150,
+    ];
+
+    public const int DEFAULT_WORKERS = 4;
+
+    public const int DEFAULT_TIMEOUT_SECONDS = 180;
+
     /**
      * @return array<string, list<string>>
      */
@@ -30,7 +44,7 @@ final class StartWorkloadRules
     /**
      * @param  array<array-key, mixed>  $validated
      */
-    public static function toData(array $validated): StartWorkloadData
+    public static function toData(array $validated, bool $queue_sampling = false): StartWorkloadData
     {
         $integer = fn (string $key): int => (int) filter_var($validated[$key] ?? 0, FILTER_VALIDATE_INT);
 
@@ -44,6 +58,7 @@ final class StartWorkloadRules
             $integer('latency_max_ms'),
             $integer('workers'),
             $integer('timeout_seconds'),
+            $queue_sampling,
         );
     }
 }

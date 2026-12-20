@@ -17,6 +17,7 @@ use App\Features\Workload\DTOs\StartWorkloadData;
 use App\Features\Workload\Enums\PayloadFormatEnum;
 use App\Features\Workload\Exceptions\WorkloadAlreadyRunningException;
 use App\Features\Workload\Exceptions\WorkloadDisabledException;
+use App\Features\Workload\Jobs\SampleWorkloadJob;
 use App\Features\Workload\Models\WorkloadRun;
 use App\Features\Workload\Policies\WorkloadAccess;
 use App\Features\Workload\Support\FakeScenarioStore;
@@ -26,6 +27,7 @@ use App\Shared\Authorization\ActorData;
 use App\Shared\Authorization\RequiresAbility;
 use App\Shared\Core\Clock;
 use App\Shared\Core\Problems\ForbiddenException;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Throwable;
 
@@ -46,11 +48,12 @@ final readonly class StartWorkloadAction
         private WorkloadCounters $counters,
         private ConnectionInterface $database,
         private Clock $clock,
+        private Dispatcher $bus,
         private bool $workload_enabled,
     ) {}
 
     /**
-     * Create one run with fresh busy and calm accounts, set the fake scenario and claim the run profiles in one burst, busy first.
+     * Create one run with fresh busy and calm accounts, set the fake scenario, claim the run profiles in one burst, busy first, and queue sampling when asked.
      *
      * @throws WorkloadDisabledException
      * @throws ForbiddenException
@@ -91,6 +94,10 @@ final readonly class StartWorkloadAction
 
         foreach ($run->accountIds() as $account_id) {
             $this->claims->execute(ActorData::system(), new ClaimProfilesData([$account_id], $handler, $input->seed, "workload-{$run->id}"));
+        }
+
+        if ($input->queue_sampling) {
+            $this->bus->dispatch(new SampleWorkloadJob($run->id));
         }
 
         return new StartedWorkloadData($run->id);

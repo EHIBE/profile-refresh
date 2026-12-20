@@ -18,5 +18,6 @@ final readonly class StartWorkloadData
         public int $latency_max_ms,
         public int $workers,
         public int $timeout_seconds,
+        public bool $queue_sampling = false,
     ) {}
 }

@@ -131,3 +131,21 @@
 - Fail closed. A failed or malformed response never counts as success and never writes likes or revision (05 State transitions).
 - Missing profile ids return 404 through NotFoundException. An empty search returns an empty list, not an error.
 - Unexpected exceptions count against maxExceptions 3 and end in failed() with the claim released.
+
+
+## Always
+
+- Synthetic fixtures and seed data only. madison420ivy is the only real-looking value and it is a target handle, not personal data.
+- No real credentials, no real personal data, no screenshots of the real site.
+
+## Laravel specifics to watch
+
+| Trap                                          | Where it would bite                          | Guard                                         |
+| --------------------------------------------- | -------------------------------------------- | --------------------------------------------- |
+| mass assignment                               | Profile state columns from input             | fillable lists in 03, state written by Actions only |
+| $guarded = [] or unguard                      | any model                                    | HygieneTest (T-71)                            |
+| unvalidated $request->all()                   | trigger and search                           | Form Requests with toData()                   |
+| retry_after shorter than the worker timeout   | double processing                            | T-38                                          |
+| Queue::fake hiding uniqueness bugs            | T-27                                         | database queue in T-27                        |
+| cache locks without expiry                    | WithoutOverlapping, funnel, active run lock  | expireAfter 30, releaseAfter 30, lock expiry timeout plus 60 |
+| SQLite locking hiding MySQL concurrency       | revision guard and claim tests               | MySQL in Pest (D-2)                           |

@@ -16,6 +16,7 @@ final class AccessMatrix
         return [
             MatrixRow::ability('profiles.manage', ['system']),
             MatrixRow::ability('profiles.refresh', ['system']),
+            MatrixRow::ability('upstream.probe', ['system']),
             MatrixRow::ability('workload.fake', ['guest', 'system']),
         ];
     }

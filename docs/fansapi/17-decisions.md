@@ -84,6 +84,9 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-48 | payload_excerpt is the redacted body cut to 512 bytes on a UTF-8 boundary with invalid bytes scrubbed, on failure outcomes only | a non UTF-8 body made MySQL reject the insert and roll back the refresh | raw cut | hostile bytes never fail a refresh, successes keep no excerpt | 03, 08 |
 | D-49 | completed_jobs counts the Profiles RefreshJobCompleted event, which each refresh job dispatches when it ends without a release or failure | Workload may not import Profiles Jobs, so a Queue::after callback cannot tell refresh jobs or their account apart | Queue::after with payload unserialize | the counter works on sync and Redis alike and stays within the FeatureMap | 08, 09 |
 | D-50 | The fake scenario pointer moves to workload:fake:active and the run lock takes workload:active | a Redis lock and a cache item with one name share a key | one key for both | the lock and the pointer never collide | 09 |
+| D-51 | The workload page defaults use the form keys latency_min_ms and latency_max_ms | the page posts them back to the same rules as workload:run | a nested latency object | one shape for defaults, request and validation | 14 |
+| D-52 | @inertiajs/vite is not installed; app.tsx resolves pages with import.meta.glob | the manual Inertia setup needs no plugin and SSR is out of scope | the plugin for automatic page resolution | one dependency fewer, same build | 14, 16 |
+| D-53 | Pages use system sans with tabular figures and no web font | font-src is self only and the pages are an operations tool | a self-hosted web font | no font requests, no layout shift | 14 |
 
 
 ## Risks
@@ -102,4 +105,4 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | K-10 | Cache funnel instead of Redis::funnel | behaviour drift from the prompt | same documented semantics, T-37 |
 | K-11 | Local workload proves nothing at 50M per day | wrong capacity claims | 13 states it and names the load test |
 | K-12 | testing% grant pattern for parallel databases | parallel suite fails to create databases | PRF-1 verifies before anything else |
-| K-13 | TypeScript 7 toolchain compatibility | build or Prettier fails | pin 5.x if PRF-12 checks fail |
+| K-13 | TypeScript 7 toolchain compatibility | build or Prettier fails | resolved: tsc 7.1 and the build pass in PRF-12, no pin |

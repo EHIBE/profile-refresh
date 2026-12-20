@@ -10,7 +10,7 @@ use Illuminate\Contracts\Cache\Repository;
 
 final readonly class FakeScenarioStore
 {
-    private const string ACTIVE_KEY = 'workload:active';
+    private const string ACTIVE_KEY = 'workload:fake:active';
 
     public function __construct(private Repository $cache) {}
 
@@ -49,6 +49,13 @@ final readonly class FakeScenarioStore
             seed: self::integer($scenario, 'seed'),
             format: PayloadFormatEnum::tryFrom(is_string($scenario['format'] ?? null) ? $scenario['format'] : '') ?? PayloadFormatEnum::New,
         );
+    }
+
+    public function clear(int $run_id): void
+    {
+        if ($this->cache->get(self::ACTIVE_KEY) === $run_id) {
+            $this->cache->forget(self::ACTIVE_KEY);
+        }
     }
 
     public function recordFetch(int $run_id, string $username): int

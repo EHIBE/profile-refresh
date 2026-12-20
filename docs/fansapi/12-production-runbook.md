@@ -52,3 +52,17 @@ Any one trigger means pause, not legacy. Run php artisan horizon:pause, keep the
 - RB-5 should be impossible with the revision guard. One row means the guard is broken and every write is suspect.
 - RB-6 can mean new upstream drift rather than a bug in the fix. The response is the same: pause, then read upstream:probe output.
 - Thresholds are starting values for this exercise, not measured production baselines. Tune them after the first week of real data.
+
+
+## Recovery verification
+
+| Check                          | Query                                                                                                         | Pass                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| No profiles left at 0 after T0 | SELECT COUNT(*) FROM profiles WHERE likes = 0 AND last_succeeded_at >= :t0                                    | only profiles whose upstream truly reports 0 |
+| True successes match completions | M-4 over the last hour                                                                                      | 0                            |
+| Revisions only move forward    | RB-5 query over all attempts since the deploy                                                                 | 0 rows                       |
+| Backlog drained                | M-3                                                                                                           | below 300 s                  |
+| Due backlog drained            | SELECT COUNT(*) FROM profiles WHERE refresh_pending_since IS NULL AND (next_refresh_due_at IS NULL OR next_refresh_due_at <= UTC_TIMESTAMP()) | falls every minute to near 0 |
+| Busy account isolated          | M-6 for the busy account versus M-3 for the rest                                                              | others flat while busy is cooled |
+
+- Declare recovery when every check passes for 60 minutes in a row. Then send the resolved status update (20).

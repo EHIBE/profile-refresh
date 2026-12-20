@@ -86,7 +86,7 @@
 - Never weaken tests, skip tests, add a PHPStan baseline or ignore, or bypass hooks (--no-verify, HUSKY=0) to pass.
 
 - Helpers: Tests\Support\FrozenClock for time, Tests\Support\QueryCounter for query budgets, Tests\Support\Thrown for typed exceptions, Tests\Support\Shell for running hook scripts.
-- Browser tests need Playwright Chromium (npx playwright install chromium). On Windows pest-plugin-browser closes the Playwright server's stdin, so the server exits at start; run the Browser suite in CI or WSL.
+- Browser tests need Playwright Chromium (npx playwright install chromium). pest-plugin-browser starts playwright run-server without stdin, and Playwright exits when stdin closes, which kills it on Windows. tests/Pest.php installs Tests\Support\WindowsPlaywrightServer on Windows to keep stdin open. Never patch vendor for it.
 
 === foundation rules ===
 

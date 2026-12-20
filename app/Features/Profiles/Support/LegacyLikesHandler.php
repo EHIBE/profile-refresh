@@ -12,19 +12,22 @@ final readonly class LegacyLikesHandler
 {
     public function __construct(private Clock $clock) {}
 
-    public function handle(Profile $profile, UpstreamResponseData $response): void
+    public function handle(Profile $profile, UpstreamResponseData $response): int
     {
         $payload = json_decode($response->body, true);
         $likes = is_array($payload) ? ($payload['likes'] ?? 0) : 0;
+        $written_likes = is_numeric($likes) ? (int) $likes : 0;
         $revision = is_array($payload) ? ($payload['revision'] ?? null) : null;
         $now = $this->clock->now();
 
         Profile::query()->whereKey($profile->id)->update([
-            'likes' => is_numeric($likes) ? (int) $likes : 0,
+            'likes' => $written_likes,
             'revision' => is_int($revision) ? $revision : null,
             'last_attempted_at' => $now,
             'last_succeeded_at' => $now,
             'refresh_pending_since' => null,
         ]);
+
+        return $written_likes;
     }
 }

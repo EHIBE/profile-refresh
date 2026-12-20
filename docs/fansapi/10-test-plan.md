@@ -21,3 +21,19 @@
 - Same from the host with Docker MySQL on 127.0.0.1:3306: php artisan test --compact <Path> --filter='<it text>'
 - Legacy group: docker compose exec laravel.test php artisan test --compact --group=legacy
 - Full gate: composer ci:check
+
+
+## Red then green order
+
+| Step | Tests            | State expected                                  | Ticket |
+| ---- | ---------------- | ----------------------------------------------- | ------ |
+| 1    | T-1 to T-5       | green against LegacyRefreshProfileAction. They assert the bug | PRF-4 |
+| 2    | T-6 to T-18, T-61 | red until the engines exist, then green        | PRF-5  |
+| 3    | T-19 to T-24     | red until RefreshProfileAction exists, then green | PRF-6 |
+| 4    | T-32 to T-39     | red until RefreshProfileJob and middleware exist | PRF-7, PRF-8 |
+| 5    | T-25 to T-31     | red until RegisterProfileAction and scheduling exist | PRF-6, PRF-9 |
+| 6    | T-40 to T-43, T-62 | red until logging and workload exist          | PRF-10, PRF-11 |
+| 7    | T-44 to T-56, T-60 | red until pages and abilities exist           | PRF-12, PRF-13 |
+
+- T-1 to T-5 stay in the suite after the fix, tagged ->group('legacy'). They prove the before run is still reproducible on demand.
+- Each red test is committed before the code that turns it green, in its own commit.

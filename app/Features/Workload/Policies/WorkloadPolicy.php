@@ -19,6 +19,21 @@ final readonly class WorkloadPolicy
 
     public function fake(?Authenticatable $user, ActorData $actor): bool
     {
+        return $this->allows($actor);
+    }
+
+    public function run(?Authenticatable $user, ActorData $actor): bool
+    {
+        return $this->allows($actor);
+    }
+
+    public function view(?Authenticatable $user, ActorData $actor): bool
+    {
+        return $this->allows($actor);
+    }
+
+    private function allows(ActorData $actor): bool
+    {
         return in_array($this->config->get('app.env'), self::ALLOWED_ENVIRONMENTS, true)
             && in_array($actor->kind, self::ALLOWED_ACTOR_KINDS, true);
     }

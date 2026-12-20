@@ -13,7 +13,6 @@ use App\Features\Profiles\Support\LegacyLikesHandler;
 use App\Features\Profiles\Support\ProfilesAuthorizer;
 use App\Features\Upstream\Actions\Engines\ClassifyUpstreamResponseEngine;
 use App\Features\Upstream\Actions\Engines\ParseProfilePayloadEngine;
-use App\Features\Upstream\Contracts\UpstreamProfileClient;
 use App\Features\Upstream\DTOs\ClassifyResponseInput;
 use App\Features\Upstream\DTOs\ParsedPayloadData;
 use App\Features\Upstream\DTOs\ParsePayloadInput;
@@ -29,21 +28,17 @@ use Illuminate\Database\ConnectionInterface;
 #[RequiresAbility(ProfilesAccess::REFRESH)]
 final readonly class LegacyRefreshProfileAction
 {
-    private const int LEGACY_ATTEMPTS = 3;
-
-    private const int BODY_MAX_BYTES = 65536;
-
     /**
-     * @param  UpstreamProfileClient  $upstream  retried three times with no isolation, as the incident code did
+     * @param  int  $body_max_bytes  refresh.body_max_bytes, injected by the feature provider
      */
     public function __construct(
         private ProfilesAuthorizer $authorizer,
-        private UpstreamProfileClient $upstream,
         private ParseProfilePayloadEngine $parser,
         private ClassifyUpstreamResponseEngine $classifier,
         private LegacyLikesHandler $handler,
         private ConnectionInterface $database,
         private Clock $clock,
+        private int $body_max_bytes,
     ) {}
 
     /**
@@ -57,7 +52,7 @@ final readonly class LegacyRefreshProfileAction
         $this->authorizer->authorize($actor, ProfilesAccess::REFRESH);
 
         $profile = Profile::query()->find($input->profile_id) ?? throw NotFoundException::for('profile');
-        $response = $this->upstream->fetch($profile->username, self::LEGACY_ATTEMPTS);
+        $response = $input->response;
         $parsed = $this->parse($profile->username, $response);
         $classification = $this->classifier->execute(new ClassifyResponseInput($response->status, $response->transport_failure, $parsed?->failure));
 
@@ -93,6 +88,6 @@ final readonly class LegacyRefreshProfileAction
             return null;
         }
 
-        return $this->parser->execute(new ParsePayloadInput($response->body, $response->body_bytes, $response->truncated, $username, self::BODY_MAX_BYTES));
+        return $this->parser->execute(new ParsePayloadInput($response->body, $response->body_bytes, $response->truncated, $username, $this->body_max_bytes));
     }
 }

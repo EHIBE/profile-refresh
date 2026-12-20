@@ -8,29 +8,20 @@ use App\Features\Profiles\Models\Profile;
 use App\Shared\Authorization\ActorData;
 use App\Shared\Core\Problems\ForbiddenException;
 use App\Shared\Core\Problems\NotFoundException;
-use Illuminate\Support\Facades\Http;
-
-beforeEach(function (): void {
-    Http::preventStrayRequests();
-    Http::fake();
-});
+use Tests\Support\UpstreamResponses;
 
 it('refuses every actor but the system', function (ActorData $actor): void {
     $profile = Profile::factory()->succeeded(121000, 11)->create();
 
-    expect(fn () => app(LegacyRefreshProfileAction::class)->execute($actor, new RefreshProfileData($profile->id)))
-        ->toThrow(ForbiddenException::class);
-
-    Http::assertNothingSent();
-    expect($profile->refresh()->likes)->toBe(121000);
+    expect(fn () => app(LegacyRefreshProfileAction::class)->execute($actor, new RefreshProfileData($profile->id, UpstreamResponses::fixture('old_format_rev10.json'))))
+        ->toThrow(ForbiddenException::class)
+        ->and($profile->refresh()->likes)->toBe(121000);
 })->with([
     'guest' => [ActorData::guest()],
     'user' => [ActorData::user(1)],
 ]);
 
-it('answers not found for a missing profile without calling upstream', function (): void {
-    expect(fn () => app(LegacyRefreshProfileAction::class)->execute(ActorData::system(), new RefreshProfileData(999999)))
+it('answers not found for a missing profile', function (): void {
+    expect(fn () => app(LegacyRefreshProfileAction::class)->execute(ActorData::system(), new RefreshProfileData(999999, UpstreamResponses::fixture('old_format_rev10.json'))))
         ->toThrow(NotFoundException::class);
-
-    Http::assertNothingSent();
 });

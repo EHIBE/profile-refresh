@@ -19,23 +19,22 @@
 
 ## Parameters
 
-| Option               | Default | Range       | Meaning                               |
-| -------------------- | ------- | ----------- | ------------------------------------- |
-| --mode               | fixed   | legacy, fixed | WorkloadModeEnum, sets refresh.handler for the run |
-| --seed               | 2026    | 0 to 4294967295 | seeds FakeProfileEngine, latency and backoff rolls |
-| --busy-jobs          | 40      | 1 to 500    | N                                     |
-| --calm-profiles      | 10      | 1 to 500    | M                                     |
-| --rate-limit-seconds | 20      | 0 to 600    | W                                     |
-| --latency-min        | 50      | 0 to 5000   | ms                                    |
-| --latency-max        | 150     | latency-min to 5000 | ms                            |
-| --workers            | 4       | 1 to 16     | recorded only. Horizon supervisor-refresh sets the real count |
-| --timeout            | 180     | 10 to 1800  | seconds before the command stops waiting |
+| Option               | Default | Range               | Meaning                                                    |
+| -------------------- | ------- | ------------------- | ---------------------------------------------------------- |
+| --mode               | fixed   | legacy, fixed       | WorkloadModeEnum, carried in each job payload for the run accounts |
+| --seed               | 2026    | 0 to 4294967295     | seeds FakeProfileEngine, latency and the per-job backoff rolls |
+| --busy-jobs          | 40      | 1 to 500            | N                                                          |
+| --calm-profiles      | 10      | 1 to 500            | M                                                          |
+| --rate-limit-seconds | 20      | 0 to 600            | W                                                          |
+| --latency-min        | 50      | 0 to 5000           | ms                                                         |
+| --latency-max        | 150     | latency-min to 5000 | ms                                                         |
+| --workers            | 4       | 1 to 16             | recorded only. Horizon supervisor-refresh sets the real count |
+| --timeout            | 180     | 10 to 1800          | seconds before the command stops waiting                   |
 
-- Every random choice reads from one Random\Randomizer built on Random\Engine\Mt19937 with the run seed. That covers latency, backoff rolls and funnel retry rolls. Production binds Random\Engine\Secure instead (D-22).
-- Outside the workload the seed has no effect.
+- Horizon workers are separate processes, so nothing set in the command process reaches them. Mode and seed travel in the job payload. Each job builds its own Random\Randomizer on Mt19937 seeded with seed plus profile id plus attempt. The fake upstream reads seed and latency from FakeScenarioStore. Production jobs carry no seed and use Random\Engine\Secure (D-22, D-36).
+- Determinism scope: with the sync queue and W 0, the same seed gives the same counts (T-42). In Docker, worker scheduling and the wall-clock W window vary between runs, so two Docker runs with one seed are compared, not expected to match exactly.
 - Validation lives in StartWorkloadRequest for HTTP and in the command for CLI. Both build StartWorkloadData. A value outside its range is a 422 or a non-zero exit with the field name (T-43, T-48).
-- One run at a time. StartWorkloadAction takes a cache lock workload:active with an expiry of timeout plus 60 s and refuses a second run while it is held.
-
+- One run at a time. StartWorkloadAction takes a cache lock workload:active with an expiry of timeout plus 60 s and refuses a second run with WorkloadAlreadyRunningException while it is held.
 
 ## Commands
 

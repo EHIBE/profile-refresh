@@ -127,3 +127,34 @@ Inline Http::fake responses cover the rest, no file needed:
 - Latency uses usleep in the local env only. With app.env testing the latency is 0 so no test sleeps.
 - FakeProfileEngine derives likes as crc32 of seed and username mod 300000 and revision as 1 plus the number of fetches served for that username in the run, kept in the scenario store. Pure inputs only, no random calls (D-22).
 - Laravel serves the fake from the same laravel.test container. PHP_CLI_SERVER_WORKERS 8 lets artisan serve answer 4 workers at once. UNVERIFIED that the Sail runtime passes this variable to artisan serve.
+
+
+## Real adapter
+
+Every statement about the real OnlyFans API in this section is UNVERIFIED. No real request is made in this project.
+
+- Class App\Features\Upstream\Support\OnlyFansProfileClient implements UpstreamProfileClient.
+- Disabled by default. fetch() throws UpstreamDisabledException unless upstream.driver is onlyfans and upstream.onlyfans.enabled is true (T-59).
+- UNVERIFIED: profile endpoints need a logged-in session cookie, a matching user agent and per-request signing headers derived from a rotating rule set.
+- UNVERIFIED: signing rules change without notice, so a signing failure must classify as Permanent and alert, never retry in a loop.
+
+| .env.example key            | Placeholder | Purpose (UNVERIFIED)             |
+| --------------------------- | ----------- | -------------------------------- |
+| UPSTREAM_DRIVER             | fake        | fake or onlyfans                 |
+| UPSTREAM_BASE_URL           | http://laravel.test/fake-upstream | client base URL   |
+| UPSTREAM_ALLOWED_HOSTS      | laravel.test | comma list for the host allowlist |
+| ONLYFANS_ENABLED            | false       | second opt-in switch             |
+| ONLYFANS_BASE_URL           | empty       | real API base URL                |
+| ONLYFANS_SESSION_COOKIE     | empty       | session cookie value             |
+| ONLYFANS_USER_AGENT         | empty       | user agent bound to the session  |
+| ONLYFANS_USER_ID            | empty       | account id the session belongs to |
+| ONLYFANS_SIGNING_RULES_URL  | empty       | source of the signing rule set   |
+
+- Values come only from env through config/upstream.php. Credentials are never committed, never logged (08 Redaction) and never stored in the database. If a later ticket stores them, the column uses the encrypted cast (18 A04).
+
+### Compliance
+
+- Respect the platform terms of service before enabling the adapter.
+- Fetch only public profile fields. The parser keeps username, name, likes and revision and drops the rest (D-32).
+- No scraping of private content, messages or media. No credential sharing between customers.
+- Rate limits from the platform win over local settings. 429 handling (06) applies unchanged.

@@ -79,3 +79,26 @@ D-2 and D-29. The app, Pest and CI all use MySQL 9.7.
 - docker/mysql/create-testing-database.sql is mounted into /docker-entrypoint-initdb.d. It creates the testing database and grants the sail user rights on every database whose name starts with testing, which covers the per-process testing_test_1 databases of --parallel (search-docs: Testing, Parallel Testing and Databases). The grant pattern is UNVERIFIED until PRF-1 runs the parallel suite (K-12).
 - The SQL file replaces the Sail shell script on purpose: SQL is not broken by CRLF line endings.
 - CI drops touch database/database.sqlite and gains a mysql:9.7 service with a health check. composer ci:check and the pre-push hook now need MySQL reachable (K-1).
+
+
+## Commands
+
+| Task                    | Command                                                          |
+| ----------------------- | ---------------------------------------------------------------- |
+| start                   | docker compose up -d                                             |
+| follow setup            | docker compose logs -f init                                      |
+| stop                    | docker compose down                                              |
+| reset data              | docker compose down -v                                           |
+| artisan                 | docker compose exec laravel.test php artisan <command>           |
+| tests                   | docker compose exec laravel.test php artisan test --compact --parallel |
+| one test                | docker compose exec laravel.test php artisan test --compact <path> --filter='<name>' |
+| full gate               | docker compose exec laravel.test composer ci:check               |
+| Horizon logs            | docker compose logs -f horizon                                   |
+
+## Windows notes
+
+- Docker Desktop with the WSL2 backend is required. Hyper-V only mode is not tested.
+- .gitattributes already forces eol=lf, so a git clone or git archive zip carries LF endings. An editor that rewrites files as CRLF can still break shell entrypoints inside the image. Nothing in the init step depends on a repo shell script.
+- Bind mounts from C:\ are slow. Unzipping inside the WSL filesystem, for example under \\wsl$\Ubuntu\home, is faster. Both work.
+- Port 80 is often taken on Windows by IIS or another local server. Set APP_PORT=8080 in .env and open http://localhost:8080.
+- The host has Herd PHP without pcntl or the redis extension. That is why Horizon only runs in Docker.

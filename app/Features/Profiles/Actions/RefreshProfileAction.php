@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Features\Profiles\Actions;
+
+use App\Features\Profiles\Actions\Engines\RefreshIntervalEngine;
+use App\Features\Profiles\DTOs\RefreshIntervalInput;
+use App\Features\Profiles\DTOs\RefreshProfileData;
+use App\Features\Profiles\DTOs\RefreshResultData;
+use App\Features\Profiles\Enums\RefreshOutcomeEnum;
+use App\Features\Profiles\Events\ProfileRefreshFailed;
+use App\Features\Profiles\Events\ProfileRefreshSucceeded;
+use App\Features\Profiles\Models\Profile;
+use App\Features\Profiles\Models\ProfileRefreshAttempt;
+use App\Features\Profiles\Policies\ProfilesAccess;
+use App\Features\Profiles\Support\ProfilesAuthorizer;
+use App\Features\Upstream\Actions\Engines\ClassifyUpstreamResponseEngine;
+use App\Features\Upstream\Actions\Engines\ParseProfilePayloadEngine;
+use App\Features\Upstream\DTOs\ClassificationResultData;
+use App\Features\Upstream\DTOs\ClassifyResponseInput;
+use App\Features\Upstream\DTOs\ParsedPayloadData;
+use App\Features\Upstream\DTOs\ParsePayloadInput;
+use App\Features\Upstream\DTOs\UpstreamResponseData;
+use App\Features\Upstream\Enums\UpstreamOutcomeEnum;
+use App\Shared\Authorization\ActorData;
+use App\Shared\Authorization\RequiresAbility;
+use App\Shared\Core\Clock;
+use App\Shared\Core\Problems\ForbiddenException;
+use App\Shared\Core\Problems\NotFoundException;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+
+#[RequiresAbility(ProfilesAccess::REFRESH)]
+final readonly class RefreshProfileAction
+{
+    private const int TERMINAL_RETRY_SECONDS = 3600;
+
+    private const array TERMINAL_OUTCOMES = [UpstreamOutcomeEnum::Malformed, UpstreamOutcomeEnum::Permanent];
+
+    /**
+     * @param  int  $body_max_bytes  refresh.body_max_bytes, injected by the feature provider
+     */
+    public function __construct(
+        private ProfilesAuthorizer $authorizer,
+        private ParseProfilePayloadEngine $parser,
+        private ClassifyUpstreamResponseEngine $classifier,
+        private RefreshIntervalEngine $intervals,
+        private ConnectionInterface $database,
+        private Dispatcher $events,
+        private Clock $clock,
+        private int $body_max_bytes,
+    ) {}
+
+    /**
+     * Apply one upstream response through the revision guard and record the attempt in the same transaction.
+     *
+     * @throws ForbiddenException
+     * @throws NotFoundException
+     */
+    public function execute(ActorData $actor, RefreshProfileData $input): RefreshResultData
+    {
+        $this->authorizer->authorize($actor, ProfilesAccess::REFRESH);
+
+        $profile = Profile::query()->find($input->profile_id) ?? throw NotFoundException::for('profile');
+        $response = $input->response;
+        $parsed = $this->parse($profile->username, $response);
+        $classification = $this->classifier->execute(new ClassifyResponseInput($response->status, $response->transport_failure, $parsed?->failure));
+
+        return $this->database->transaction(function () use ($profile, $input, $parsed, $classification): RefreshResultData {
+            $now = $this->clock->now();
+            $outcome = $classification->outcome === UpstreamOutcomeEnum::Success && $parsed instanceof ParsedPayloadData
+                ? $this->applySuccess($profile, $parsed, $now)
+                : $this->applyFailure($profile, $input->response, $classification, $now);
+
+            $this->recordAttempt($profile, $input, $parsed, $outcome, $now);
+
+            return new RefreshResultData($outcome, $classification->failure_code?->value, $input->response->retry_after_seconds);
+        });
+    }
+
+    /**
+     * Write a valid payload only when its revision is newer, else record duplicate or stale without touching the data.
+     */
+    private function applySuccess(Profile $profile, ParsedPayloadData $parsed, CarbonImmutable $now): RefreshOutcomeEnum
+    {
+        $likes = $parsed->likes ?? 0;
+        $revision = $parsed->revision ?? 0;
+
+        $affected = Profile::query()->whereKey($profile->id)
+            ->where(fn (Builder $query): Builder => $query->whereNull('revision')->orWhere('revision', '<', $revision))
+            ->update([
+                'likes' => $likes,
+                'revision' => $revision,
+                'display_name' => $parsed->display_name,
+                'last_attempted_at' => $now,
+                'last_succeeded_at' => $now,
+                'consecutive_failures' => 0,
+                'next_refresh_due_at' => $this->nextDue($likes, $now),
+                'refresh_pending_since' => null,
+            ]);
+
+        if ($affected === 1) {
+            $this->events->dispatch(new ProfileRefreshSucceeded($profile->id, $profile->account_id, $likes, $revision));
+
+            return RefreshOutcomeEnum::Success;
+        }
+
+        $stored = Profile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail(['likes', 'revision']);
+
+        Profile::query()->whereKey($profile->id)->update([
+            'last_attempted_at' => $now,
+            'next_refresh_due_at' => $this->nextDue($stored->likes ?? 0, $now),
+            'refresh_pending_since' => null,
+        ]);
+
+        return $stored->revision === $revision ? RefreshOutcomeEnum::Duplicate : RefreshOutcomeEnum::Stale;
+    }
+
+    /**
+     * Record a failure on the state columns without ever writing likes or revision.
+     */
+    private function applyFailure(Profile $profile, UpstreamResponseData $response, ClassificationResultData $classification, CarbonImmutable $now): RefreshOutcomeEnum
+    {
+        $outcome = RefreshOutcomeEnum::from($classification->outcome->value);
+        $terminal = in_array($classification->outcome, self::TERMINAL_OUTCOMES, true);
+        $failure_code = $classification->failure_code?->value;
+        $columns = [
+            'last_attempted_at' => $now,
+            'last_failed_at' => $now,
+            'last_failure_code' => $failure_code,
+            'last_failure_detail' => self::failureDetail($outcome, $failure_code, $response),
+        ];
+
+        if ($terminal) {
+            $columns['next_refresh_due_at'] = $now->addSeconds(self::TERMINAL_RETRY_SECONDS);
+            $columns['refresh_pending_since'] = null;
+        }
+
+        Profile::query()->whereKey($profile->id)->increment('consecutive_failures', 1, $columns);
+
+        $this->events->dispatch(new ProfileRefreshFailed($profile->id, $profile->account_id, $outcome, $failure_code, $terminal));
+
+        return $outcome;
+    }
+
+    /**
+     * Insert the append-only attempt row with the payload hash and size, never the body.
+     */
+    private function recordAttempt(Profile $profile, RefreshProfileData $input, ?ParsedPayloadData $parsed, RefreshOutcomeEnum $outcome, CarbonImmutable $now): void
+    {
+        ProfileRefreshAttempt::query()->create([
+            'profile_id' => $profile->id,
+            'account_id' => $profile->account_id,
+            'job_uuid' => $input->job_uuid,
+            'attempt' => $input->attempt,
+            'outcome' => $outcome,
+            'http_status' => $input->response->status,
+            'revision_seen' => $parsed?->revision,
+            'payload_sha256' => hash('sha256', $input->response->body),
+            'payload_bytes' => $input->response->body_bytes,
+            'duration_ms' => $input->response->duration_ms,
+            'peak_memory_bytes' => memory_get_peak_usage(true),
+            'created_at' => $now,
+        ]);
+    }
+
+    /**
+     * Parse a 2xx body once. Other statuses never reach the parser.
+     */
+    private function parse(string $username, UpstreamResponseData $response): ?ParsedPayloadData
+    {
+        if ($response->status === null || $response->status < 200 || $response->status > 299) {
+            return null;
+        }
+
+        return $this->parser->execute(new ParsePayloadInput($response->body, $response->body_bytes, $response->truncated, $username, $this->body_max_bytes));
+    }
+
+    /**
+     * Compute the next due time from likes, with now as the last success.
+     */
+    private function nextDue(int $likes, CarbonImmutable $now): CarbonImmutable
+    {
+        return $now->addSeconds($this->intervals->execute(new RefreshIntervalInput($likes, $now->getTimestamp()))->interval_seconds);
+    }
+
+    /**
+     * Describe a failure from its outcome, code, status and transport detail, never from body text.
+     */
+    private static function failureDetail(RefreshOutcomeEnum $outcome, ?string $failure_code, UpstreamResponseData $response): string
+    {
+        return implode(' ', array_filter([
+            $outcome->value,
+            $failure_code,
+            $response->status === null ? null : 'status '.$response->status,
+            $response->retry_after_seconds === null ? null : 'retry_after '.$response->retry_after_seconds,
+            $response->transport_failure?->value,
+        ], fn (?string $part): bool => $part !== null));
+    }
+}

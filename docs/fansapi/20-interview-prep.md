@@ -44,3 +44,29 @@ docker compose exec laravel.test php artisan test --compact app/Features/Profile
 | 8     | storage/logs/refresh.log                                       | grep one profile through 429, 500 and recovery (08)             |
 
 - Line to land: locks reduce double processing, the revision guard makes what is left harmless.
+
+
+## Method for a new symptom
+
+1. Write the symptoms as observations with numbers, not causes.
+2. List hypotheses that explain all of them. Drop any that explain only some.
+3. For each, name the cheapest check that tells it apart from the others. Run the cheapest first.
+4. Change one thing, measure the same numbers again.
+
+Example: likes look right but some profiles never refresh.
+
+| Hypothesis                                  | Cheapest discriminating check                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| scheduler not running                       | docker compose logs scheduler, look for claimed lines in the last minute       |
+| claims stuck pending                        | count of profiles with refresh_pending_since older than 1800 s                 |
+| account not in the allowlist                | config:show refresh.account_allowlist                                          |
+| unique lock stuck in Redis                  | redis-cli keys for the unique lock prefix of one stuck profile                 |
+| retry budget exhausted every time           | attempt rows for one profile, look for retry_exhausted                         |
+
+## Undocumented integration approach
+
+- Capture real responses for a few public profiles with consent and the terms checked, strip personal fields, keep them as fixtures. Treat every fixture as a contract test.
+- Tolerant reader for location, strict validator for type. Accept known shapes, reject everything else loudly.
+- Ship behind a flag in shadow mode first: fetch and parse, record outcomes, do not write. Compare with the current source.
+- Alert on any malformed outcome from day one. Drift will happen again, the goal is to notice in minutes.
+- Mark every assumption UNVERIFIED in the adapter doc until a real response proves it.

@@ -122,3 +122,14 @@ Columns not listed in a row stay unchanged. now comes from the injected Clock.
 
 - RaiseRefreshAlertListener implements ShouldQueue on queue alerts. It writes one alert line at critical level on the refresh channel when outcome is Malformed or the failure code is retry_exhausted (D-34).
 - Payloads hold ids and enum values only. No upstream body text crosses the event boundary.
+
+
+## Legacy path
+
+Exists only to reproduce the incident (R-15). Selected by config refresh.handler legacy (D-24). Never the default.
+
+- LegacyRefreshProfileJob: tries 1, no middleware, no uniqueness. The HTTP call uses Http::retry(3, 0, throw: false) so 429 and 500 are retried immediately inside one job with no isolation, and the last response still reaches the handler (C-3).
+- LegacyRefreshProfileAction: classifies and parses with the fixed engines first, without writing, to record the true outcome. Then calls Support/LegacyLikesHandler.
+- LegacyLikesHandler: reads top-level likes, defaults a missing value to 0, writes likes and revision with a plain update and no guard, sets last_succeeded_at, clears refresh_pending_since and returns success for every response (C-2).
+- The attempt row records success when the legacy write equals the parsed values, corrupted otherwise, with the real http_status (03 RefreshOutcomeEnum).
+- The table in 01 Legacy handler behaviour is the contract. T-1 to T-5 pin it.

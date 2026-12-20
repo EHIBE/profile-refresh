@@ -19,9 +19,11 @@ it('keeps one CSP nonce per response', function (): void {
     preg_match("/script-src 'self' 'nonce-([^']+)'/", (string) $response->headers->get('Content-Security-Policy'), $header);
     preg_match_all('/<script\b(?![^>]*type="application\/json")[^>]*>/', (string) $response->getContent(), $scripts);
 
-    expect($header[1] ?? null)->toBeString()
+    $nonce = $header[1] ?? '';
+
+    expect($nonce)->not->toBeEmpty()
         ->and($scripts[0])->not->toBeEmpty()
-        ->and($scripts[0])->each->toContain('nonce="'.$header[1].'"');
+        ->and($scripts[0])->each->toContain('nonce="'.$nonce.'"');
 });
 
 it('adds no dev server origin outside local even with a hot file', function (): void {

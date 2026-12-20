@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Features\Profiles\Enums\RefreshOutcomeEnum;
 use App\Features\Profiles\Jobs\LegacyRefreshProfileJob;
 use App\Features\Profiles\Models\Profile;
+use App\Features\Profiles\Models\ProfileRefreshAttempt;
 use App\Shared\Core\Clock;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Queue\Events\JobProcessed;
@@ -29,7 +31,7 @@ function runLegacyRefresh(Profile $profile): int
     return $completed;
 }
 
-it('stores the legacy likes for every upstream answer and still completes', function (Factory $responses, ?int $likes, ?int $revision): void {
+it('stores the legacy likes for every upstream answer and still completes', function (Factory $responses, ?int $likes, ?int $revision, RefreshOutcomeEnum $outcome, int $http_status): void {
     $profile = Profile::factory()->neverSucceeded()->pending()->create(['username' => 'madison420ivy']);
 
     expect(runLegacyRefresh($profile))->toBe(1);
@@ -39,12 +41,17 @@ it('stores the legacy likes for every upstream answer and still completes', func
     expect($profile->likes)->toBe($likes)
         ->and($profile->revision)->toBe($revision)
         ->and($profile->refresh_pending_since)->toBeNull()
-        ->and($profile->last_succeeded_at)->not->toBeNull();
+        ->and($profile->last_succeeded_at)->not->toBeNull()
+        ->and(ProfileRefreshAttempt::query()->where('profile_id', $profile->id)->sole())
+        ->outcome->toBe($outcome)
+        ->http_status->toBe($http_status)
+        ->attempt->toBe(1)
+        ->payload_excerpt->toBeNull();
 })->with([
-    'stores old format likes and reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('old_format_rev10.json'))]), 120000, 10],
-    'stores zero for the new format and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('new_format_rev11.json'))]), 0, 11],
-    'stores zero for a bare 429 and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response('', 429)]), 0, null],
-    'stores zero for an empty 500 and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('empty_body.txt'), 500)]), 0, null],
+    'stores old format likes and reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('old_format_rev10.json'))]), 120000, 10, RefreshOutcomeEnum::Success, 200],
+    'stores zero for the new format and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('new_format_rev11.json'))]), 0, 11, RefreshOutcomeEnum::Corrupted, 200],
+    'stores zero for a bare 429 and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response('', 429)]), 0, null, RefreshOutcomeEnum::Corrupted, 429],
+    'stores zero for an empty 500 and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('empty_body.txt'), 500)]), 0, null, RefreshOutcomeEnum::Corrupted, 500],
 ]);
 
 it('retries a failing answer three times inside one job', function (): void {
@@ -64,5 +71,6 @@ it('lets revision 10 overwrite revision 11', function (): void {
     $profile->refresh();
 
     expect($profile->likes)->toBe(120000)
-        ->and($profile->revision)->toBe(10);
+        ->and($profile->revision)->toBe(10)
+        ->and(ProfileRefreshAttempt::query()->where('profile_id', $profile->id)->sole()->outcome)->toBe(RefreshOutcomeEnum::Corrupted);
 });

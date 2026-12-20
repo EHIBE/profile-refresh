@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Shared\Logging\RedactSecretsProcessor;
+use Illuminate\Log\Logger as IlluminateLogger;
 use Illuminate\Support\Facades\Log;
 use Monolog\Level;
 use Monolog\Logger;
@@ -55,8 +56,9 @@ it('scrubs credentials out of a logged exception', function (): void {
 });
 
 it('is attached to every file and stream channel', function (string $channel): void {
-    $logger = Log::channel($channel)->getLogger();
+    $channel_logger = Log::channel($channel);
+    $logger = $channel_logger instanceof IlluminateLogger ? $channel_logger->getLogger() : null;
     $processors = $logger instanceof Logger ? $logger->getProcessors() : [];
 
-    expect(collect($processors)->contains(fn (mixed $processor): bool => is_array($processor) && ($processor[0] ?? null) instanceof RedactSecretsProcessor))->toBeTrue();
+    expect(collect($processors)->contains(fn (mixed $processor): bool => $processor instanceof Closure && new ReflectionFunction($processor)->getClosureThis() instanceof RedactSecretsProcessor))->toBeTrue();
 })->with(['single', 'daily', 'stderr', 'refresh']);

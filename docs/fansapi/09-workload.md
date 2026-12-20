@@ -81,7 +81,16 @@ docker compose exec laravel.test php artisan workload:report --last=1
 
 ## Results
 
-Filled by the build run with real output.
+Real output of `php artisan workload:report` in the Docker stack on 2026-12-20, defaults, Redis queue and cache.
 
 | Run | Mode | Seed | N | M | W | Latency ms | Workers | M-1 | M-2 | M-3 ms | M-4 | M-5 wrong |
 | --- | ---- | ---- | - | - | - | ---------- | ------- | --- | --- | ------ | --- | --------- |
+| 8 | legacy | 2026 | 40 | 10 | 20 | 50-150 | 4 | 0 | undefined | 17000 | 50 | 50 of 50 |
+| 9 | fixed | 2026 | 40 | 10 | 20 | 50-150 | 4 | 50 | 1.04 | 50000 | 0 | 0 of 50 |
+| 10 | fixed, T-63 Horizon kill | 2026 | 40 | 10 | 0 | 50-150 | 4 | 50 | 1.00 | 204000 | 0 | 0 of 50 |
+
+- Run 8 attempts: 40 `corrupted` on 429 and 10 `corrupted` on 200, every profile stored with likes 0. Upstream calls 130, completed jobs 50.
+- Run 9 attempts: 50 `success`, 2 `rate_limited`, 38 `cooldown_skipped`. Upstream calls 52, completed jobs 50. M-3 is higher than legacy because the fixed run waits out the 20 s rate limit instead of writing 0.
+- Run 10 (T-63): Horizon got SIGKILL 4 s into the run and was started again 3 s later. All 50 profiles ended correct with 50 `success` rows and no `duplicate` rows, because no job had committed before the kill. The first success landed 2 min 48 s after the start, which is the M-3 figure.
+- 50 `permanent` 404 attempts on run 8 profiles come after the run finished: the scheduler claimed the legacy profiles again once the fake scenario was cleared. They are outside the measurement.
+- Runs 1 to 7 are not results. Runs 1 to 4 ran on a local `.env` older than `.env.example`, and runs 5 to 7 hit the Redis numeric-string bug that commit 95fbcce fixed. The same bug disabled account cooldowns on Redis (2666a34).

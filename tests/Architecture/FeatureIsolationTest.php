@@ -27,3 +27,9 @@ it('forbids internals and unlisted public namespaces of other features', functio
         ->toContain('App\\Features\\Accounts\\Models', 'App\\Features\\Accounts\\Actions')
         ->not->toContain('App\\Features\\Home\\Models');
 });
+
+it('allows only the documented feature edges', function (): void {
+    expect(FeatureMap::allowedDependencies('Upstream'))->toBeEmpty()
+        ->and(FeatureMap::allowedDependencies('Profiles'))->toBe(['Upstream'])
+        ->and(FeatureMap::allowedDependencies('Workload'))->toBe(['Profiles']);
+});

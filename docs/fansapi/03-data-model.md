@@ -147,3 +147,28 @@ Append-only. No UPDATE or DELETE path exists in code. ProfileRefreshAttempt has 
 
 - Index workload_samples_run_index on workload_run_id, sampled_at.
 - Fillable on both: every column except id and timestamps. Values come from StartWorkloadData and SampleWorkloadAction, never from raw request input.
+
+
+## Factories
+
+All in database/factories/, final, with states. Values are synthetic.
+
+| Factory                       | States                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| CustomerAccountFactory        | heavy()                                                                |
+| ProfileFactory                | neverSucceeded(), succeeded(int $likes, int $revision), failing(string $code), pending(), dueNow(), notDue() |
+| ProfileRefreshAttemptFactory  | outcome(RefreshOutcomeEnum $outcome), forJob(string $job_uuid)         |
+| WorkloadRunFactory            | legacy(), fixed(), finished()                                          |
+| WorkloadSampleFactory         | none                                                                   |
+
+## Seeders
+
+| Seeder          | Rows                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------- |
+| DatabaseSeeder  | calls ProfilesSeeder                                                                         |
+| ProfilesSeeder  | customer_accounts Busy Agency (synthetic, is_heavy true) and Calm Agency (synthetic)          |
+|                 | profile madison420ivy on Calm Agency, display_name Madison Ivy (synthetic), likes 120000, revision 10, last_succeeded_at seed time, next_refresh_due_at null |
+|                 | 4 synthetic profiles per account named busy-demo-1 to busy-demo-4 and calm-demo-1 to calm-demo-4, never succeeded |
+
+- next_refresh_due_at null on madison420ivy makes the first scheduler tick fetch it. The fake upstream answers with the new format at revision 11 (04), so the demo shows 120000 rev 10 becoming 121000 rev 11.
+- Workload profiles are created per run by StartWorkloadAction, not by the seeder.

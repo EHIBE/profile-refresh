@@ -20,3 +20,17 @@ Queries run against the primary in read-only mode. Times are UTC.
 
 - Pausing Horizon stops data loss at once. Profiles go stale but keep their last good value. Stale is recoverable, 0 is not.
 - Never answer this incident by switching refresh.handler to legacy. Legacy is the cause.
+
+
+## Rollout
+
+| Stage | Setting                                                        | Hold     | Exit when                                    |
+| ----- | -------------------------------------------------------------- | -------- | -------------------------------------------- |
+| 0     | deploy with REFRESH_HANDLER=fixed while Horizon stays paused | 0 | deploy healthy, Horizon still paused         |
+| 1     | REFRESH_ACCOUNT_ALLOWLIST=<one calm account id>, horizon:continue | 30 min | no rollback trigger fired, M-4 is 0, M-5 wrong count falls |
+| 2     | add the busy account                                           | 30 min   | 429 rate per account stays under threshold, other accounts M-3 flat |
+| 3     | REFRESH_ACCOUNT_ALLOWLIST empty (all accounts)                 | 2 h      | no trigger fired                             |
+| 4     | backfill F-4: set next_refresh_due_at null for profiles with likes 0 refreshed after T0, in batches of 1000 by id | until done | backfill count reaches 0 |
+
+- REFRESH_HANDLER and REFRESH_ACCOUNT_ALLOWLIST feed config refresh.handler and refresh.account_allowlist (D-24). ClaimDueProfilesAction claims only allowlisted accounts when the list is set.
+- Every stage change is a config change plus php artisan config:cache and horizon:terminate so workers pick it up.

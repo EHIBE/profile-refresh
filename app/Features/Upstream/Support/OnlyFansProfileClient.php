@@ -18,7 +18,7 @@ final readonly class OnlyFansProfileClient implements UpstreamProfileClient
         private OnlyFansSettingsData $settings,
     ) {}
 
-    public function fetch(string $username): UpstreamResponseData
+    public function fetch(string $username, int $attempts = 1): UpstreamResponseData
     {
         if ($this->settings->driver !== UpstreamDriverEnum::OnlyFans || ! $this->settings->enabled) {
             throw UpstreamDisabledException::disabled();
@@ -31,6 +31,6 @@ final readonly class OnlyFansProfileClient implements UpstreamProfileClient
         return $this->request->get($this->settings->base_url, $username, [
             'Cookie' => $this->settings->session_cookie,
             'User-Agent' => $this->settings->user_agent,
-        ]);
+        ], $attempts);
     }
 }

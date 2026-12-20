@@ -14,8 +14,8 @@ final readonly class HttpUpstreamProfileClient implements UpstreamProfileClient
         private string $base_url,
     ) {}
 
-    public function fetch(string $username): UpstreamResponseData
+    public function fetch(string $username, int $attempts = 1): UpstreamResponseData
     {
-        return $this->request->get($this->base_url, $username);
+        return $this->request->get($this->base_url, $username, attempts: $attempts);
     }
 }

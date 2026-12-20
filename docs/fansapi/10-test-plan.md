@@ -148,3 +148,28 @@ Path app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobTest.php unless n
 | T-43 | app/Features/Workload/Tests/Feature/Console/RunWorkloadCommandTest.php  | rejects options outside their range                       | dataset bad_options: busy-jobs 0, latency-max below latency-min, mode other. Non-zero exit, field named | R-15 |
 
 - T-39 proves the write path is idempotent. It does not prove real SIGKILL timing, reservation expiry, lock expiry under clock skew or Redis failover. T-63 covers the SIGKILL case by hand.
+
+
+## HTTP
+
+| ID   | Path                                                                     | it()                                                     | Expected                                                                 | R-   |
+| ---- | ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------ | ---- |
+| T-44 | app/Features/Profiles/Tests/Feature/Http/ListProfilesControllerTest.php  | renders the index with exact props and search            | 200, component Profiles/Index, props shape in 14, q madison returns 1 row, q of 101 chars is 422 | R-19 |
+| T-45 | app/Features/Profiles/Tests/Feature/Http/ShowProfileControllerTest.php   | renders one profile and 404s unknown ids                 | 200 with props shape in 14, 404 for id 999999, 404 for a non-numeric id   | R-19 |
+| T-46 | app/Features/Workload/Tests/Feature/Http/ShowWorkloadControllerTest.php  | renders the workload page with counters                  | 200, component Workload/Show, props shape in 14                           | R-19 |
+| T-47 | app/Features/Workload/Tests/Feature/Http/StartWorkloadControllerTest.php | refuses the trigger and pages outside local              | app.env production: 403 problem+json or 403 page, workload.trigger_denied logged | R-19 |
+| T-48 | same file                                                                | rejects bad trigger input                                | 422 with errors for the bad_options dataset                               | R-19 |
+| T-49 | same file                                                                | rate limits the trigger                                  | 6th POST within a minute is 429                                           | R-19 |
+| T-50 | same file                                                                | requires a CSRF token                                    | POST without token is 419                                                 | R-19 |
+| T-51 | app/Features/Workload/Tests/Feature/Http/ShowFakeProfileControllerTest.php | serves the fake only in local and testing             | testing: 200 new format. production boot: route workload.fake-profile.show not registered | R-19 |
+| T-52 | tests/Feature/HorizonGateTest.php                                        | hides Horizon outside local                              | app.env production guest GET /horizon is 403                              | R-19 |
+
+## Browser
+
+Paths in tests/Browser. Each asserts assertNoJavaScriptErrors, assertNoConsoleLogs and repeats at a 375 by 812 mobile viewport.
+
+| ID   | Path                       | it()                                        | Expected                                                 | R-   |
+| ---- | -------------------------- | ------------------------------------------- | -------------------------------------------------------- | ---- |
+| T-53 | ProfilesIndexPageTest.php  | lists and searches profiles                 | madison420ivy row with a status badge, search narrows    | R-19 |
+| T-54 | ProfileDetailPageTest.php  | shows the attempt timeline                  | newest attempt first, outcome labels visible             | R-19 |
+| T-55 | WorkloadPageTest.php       | starts a run and updates counters           | trigger button, counters change on poll                  | R-19 |

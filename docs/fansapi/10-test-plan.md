@@ -37,3 +37,19 @@
 
 - T-1 to T-5 stay in the suite after the fix, tagged ->group('legacy'). They prove the before run is still reproducible on demand.
 - Each red test is committed before the code that turns it green, in its own commit.
+
+
+## Legacy reproduction
+
+Path app/Features/Profiles/Tests/Feature/Actions/LegacyRefreshProfileActionTest.php, ->group('legacy'). Start state for each: madison420ivy likes 120000 revision 10 unless noted.
+
+| ID  | it()                                                             | Input                               | Expected                                                         | R-   |
+| --- | ---------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- | ---- |
+| T-1 | stores old format likes and reports success                      | old_format_rev10.json on a never-succeeded profile | likes 120000, revision 10, attempt success, completed jobs plus 1 | R-15 |
+| T-2 | stores zero for the new format and still reports success         | new_format_rev11.json               | likes 0, revision 11, attempt corrupted, completed jobs plus 1   | R-15 |
+| T-3 | stores zero for a bare 429 and still reports success             | 429, no Retry-After                 | likes 0, attempt corrupted http_status 429, completed jobs plus 1 | R-15 |
+| T-4 | stores zero for an empty 500 and still reports success           | empty_body.txt with 500             | likes 0, attempt corrupted http_status 500, completed jobs plus 1 | R-15 |
+| T-5 | lets revision 10 overwrite revision 11                           | start 121000 rev 11, then old_format_rev10.json | likes 120000, revision 10, attempt corrupted, completed jobs plus 1 | R-15 |
+
+- Completed jobs is asserted through LegacyRefreshProfileJob handle() finishing with assertNotFailed() and no release.
+- T-3 and T-4 also assert three upstream requests were sent (Http::assertSentCount(3)), pinning the hidden retries of C-3.

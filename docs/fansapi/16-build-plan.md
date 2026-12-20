@@ -74,3 +74,28 @@
 - Scope: RefreshProfileJob with retryUntil, maxExceptions, $timeout, uniqueId, uniqueFor, uniqueVia, tags, failed(), FinalizeFailedRefreshAction, WithoutOverlapping middleware, config/queue.php retry_after 40, config/horizon.php supervisors, injected Random\Randomizer binding, tests/Unit/TimeoutChainTest.
 - Docs: 06.
 - Planned commits: T-27, T-32, T-33, T-35, T-36, T-38, T-39, T-83 first, then the job, the Action, each config change, the Randomizer binding.
+
+
+## PRF-8 Account isolation
+
+- Scope: AccountCooldownGate, AccountConcurrencyFunnel, RecordCooldownSkipAction, CooldownAccountAction, Profiles/Console/CooldownAccountCommand as profiles:cooldown, profiles.manage ability.
+- Docs: 06 Account isolation, 12 First 15 minutes.
+- Planned commits: T-34, T-37, T-81 first, then each middleware, each Action, the command.
+
+## PRF-9 Scheduling
+
+- Scope: RefreshIntervalEngine, DueProfilesQuery, StaleClaimsQuery, DueProfileChunkData, ClaimProfilesData, ClaimResultData, ClaimDueProfilesAction, DispatchDueProfilesCommand, schedule registration, refresh.account_allowlist injected from the provider, optional refresh-heavy routing with refresh.heavy_queue_enabled and supervisor-heavy.
+- Docs: 07.
+- Planned commits: T-28 to T-31, T-76, T-77 first, then each class, the schedule entry, the allowlist config, the heavy routing.
+
+## PRF-10 Logging and alerts
+
+- Scope: refresh channel in config/logging.php, App\Shared\Logging\RedactSecretsProcessor (new app/Shared/Logging folder, needs approval as a new shared folder), RefreshLogContext, RaiseRefreshAlertListener, ProbeUpstreamAction, ProbeResultData, UpstreamAccess, UpstreamPolicy, UpstreamAuthorizer with upstream.probe, Upstream/Console/ProbeUpstreamCommand as upstream:probe.
+- Docs: 08, 12 First 15 minutes.
+- Planned commits: T-40, T-41, T-62, T-82 first, then the channel, the processor, the middleware, the listener, the probe Action, the command.
+
+## PRF-11 Workload and report
+
+- Scope: the workload_runs and workload_samples migrations, WorkloadRun, WorkloadSample and their factories, workload.run on WorkloadAccess, StartWorkloadAction, SampleWorkloadAction, SampleWorkloadJob, BuildWorkloadReportAction, WorkloadDisabledException, WorkloadAlreadyRunningException, Contracts/RefreshMetricsQuery with EloquentRefreshMetricsQuery, RunWorkloadCommand, WorkloadReportCommand, StartWorkloadData, WorkloadReportData, Queue::after completed counter, RequestSending upstream call counter, config/workload.php.
+- Docs: 09, 08 Metrics.
+- Planned commits: T-42, T-43, T-67, T-79, T-80 first, then each migration, model and factory, each class, the counters, the config.

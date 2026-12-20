@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Features\Profiles\Enums\RefreshOutcomeEnum;
+use App\Features\Profiles\Models\Profile;
+use App\Features\Profiles\Models\ProfileRefreshAttempt;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+pest()->use(RefreshDatabase::class);
+
+it('shows the attempt timeline newest first with outcome labels', function (string $device): void {
+    $profile = Profile::factory()->succeeded(121000, 11)->createOne(['username' => 'madison420ivy']);
+    ProfileRefreshAttempt::factory()->for($profile, 'profile')->outcome(RefreshOutcomeEnum::RateLimited)->createOne(['http_status' => 429, 'created_at' => now()->subMinute()]);
+    ProfileRefreshAttempt::factory()->for($profile, 'profile')->outcome(RefreshOutcomeEnum::Success)->createOne(['http_status' => 200, 'created_at' => now()]);
+
+    visit('/profiles/'.$profile->id)
+        ->on()->{$device}()
+        ->assertSee('madison420ivy')
+        ->assertSeeIn('tbody tr:first-child', 'success')
+        ->assertSeeIn('tbody tr:last-child', 'rate limited')
+        ->assertNoJavaScriptErrors()
+        ->assertNoConsoleLogs();
+})->with(['desktop' => 'desktop', 'mobile' => 'mobile']);

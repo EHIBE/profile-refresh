@@ -173,3 +173,18 @@ Paths in tests/Browser. Each asserts assertNoJavaScriptErrors, assertNoConsoleLo
 | T-53 | ProfilesIndexPageTest.php  | lists and searches profiles                 | madison420ivy row with a status badge, search narrows    | R-19 |
 | T-54 | ProfileDetailPageTest.php  | shows the attempt timeline                  | newest attempt first, outcome labels visible             | R-19 |
 | T-55 | WorkloadPageTest.php       | starts a run and updates counters           | trigger button, counters change on poll                  | R-19 |
+
+
+## Access, architecture, upstream client, search
+
+| ID   | Path                                                                  | it() or check                                              | Expected                                                         | R-   |
+| ---- | --------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ---- |
+| T-56 | tests/AccessMatrix/AccessMatrix.php rows                              | one row per new ability and route                          | profiles.view, profiles.refresh, workload.view, workload.run and every route in 02 Routes covered, AccessMatrixCoverageTest green | R-20 |
+| T-57 | tests/Architecture                                                    | FeatureMap edges, providers listed, conventions            | StructureTest, FeatureIsolationTest, ConventionTest, RawSqlTest green with the 02 edges | R-20 |
+| T-58 | app/Features/Upstream/Tests/Feature/HttpUpstreamProfileClientTest.php | refuses unsafe requests and sets timeouts                  | dataset unsafe: host not allowlisted, username ../x, username with space, 302 response. Exceptions or Malformed as 04. assertSent shows connect 3 and total 10 | R-22 |
+| T-59 | app/Features/Upstream/Tests/Feature/OnlyFansProfileClientTest.php     | refuses to run while disabled                              | UpstreamDisabledException, Http::assertNothingSent               | R-22 |
+| T-60 | app/Features/Profiles/Tests/Feature/Queries/ProfileListQueryTest.php  | searches username and display name only                    | toSearchableArray keys exactly username, display_name. Search by likes value returns nothing | R-19 |
+| T-63 | manual, 09 Chaos script                                               | recovers after Horizon is killed mid-burst                 | no profile holds an older revision, duplicates recorded          | R-11 |
+
+- T-63 is the only manual test. It is listed so R-11 has evidence beyond T-39.
+- Gates that must stay green: composer ci:check, including Architecture, AccessMatrix and Browser suites. No PHPStan baseline, no skipped tests.

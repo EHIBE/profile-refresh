@@ -26,19 +26,28 @@
 
 ## Red then green order
 
-| Step | Tests            | State expected                                  | Ticket |
-| ---- | ---------------- | ----------------------------------------------- | ------ |
-| 1    | T-1 to T-5       | green against LegacyRefreshProfileAction. They assert the bug | PRF-4 |
-| 2    | T-6 to T-18, T-61 | red until the engines exist, then green        | PRF-5  |
-| 3    | T-19 to T-24     | red until RefreshProfileAction exists, then green | PRF-6 |
-| 4    | T-32 to T-39     | red until RefreshProfileJob and middleware exist | PRF-7, PRF-8 |
-| 5    | T-25 to T-31     | red until RegisterProfileAction and scheduling exist | PRF-6, PRF-9 |
-| 6    | T-40 to T-43, T-62 | red until logging and workload exist          | PRF-10, PRF-11 |
-| 7    | T-44 to T-56, T-60 | red until pages and abilities exist           | PRF-12, PRF-13 |
+Derived from the First tests column of 16-build-plan.md. One ticket, one row.
 
+| Ticket | Tests written first                                              | State expected                                           |
+| ------ | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| PRF-1  | T-52, T-57, T-64, T-65                                           | red until compose, Horizon and its gate exist            |
+| PRF-2  | T-57, T-71                                                       | red until models, providers and edges exist              |
+| PRF-3  | T-51, T-58, T-59, T-70, T-78                                     | red until the client, guard and fake upstream exist      |
+| PRF-4  | T-1 to T-5                                                       | green against the legacy path. They assert the bug       |
+| PRF-5  | T-6 to T-18, T-61                                                | red until the engines exist                              |
+| PRF-6  | T-19 to T-26, T-66                                               | red until RefreshProfileAction and RegisterProfileAction exist |
+| PRF-7  | T-27, T-32, T-33, T-35, T-36, T-38, T-39, T-83                   | red until RefreshProfileJob and the timeout config exist |
+| PRF-8  | T-34, T-37, T-81                                                 | red until the isolation middleware exist                 |
+| PRF-9  | T-28 to T-31, T-76, T-77                                         | red until scheduling exists                              |
+| PRF-10 | T-40, T-41, T-62, T-82                                           | red until logging, alerts and the probe exist            |
+| PRF-11 | T-42, T-43, T-67, T-79, T-80                                     | red until the workload and report exist                  |
+| PRF-12 | T-44 to T-50, T-56, T-60, T-68, T-69, T-72, T-73                 | red until pages, abilities and limiters exist            |
+| PRF-13 | T-53 to T-55                                                     | red until the browser tests pass against the pages      |
+| PRF-14 | T-63 (manual)                                                    | run by hand                                              |
+
+- T-74 (refusals) and T-75 (rollbacks) are datasets. Every ticket that adds an Action adds its rows to both in the same commit as the Action's first test.
 - T-1 to T-5 stay in the suite after the fix, tagged ->group('legacy'). They prove the before run is still reproducible on demand.
 - Each red test is committed before the code that turns it green, in its own commit.
-
 
 ## Legacy reproduction
 

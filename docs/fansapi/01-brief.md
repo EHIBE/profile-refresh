@@ -104,3 +104,34 @@ Acceptance checks are testable. Owner doc holds the detail. Tests live in 10-tes
 | R-21 | Submit README.md, AI.md and Firstname_Lastname.zip        | 19-submission.md checklist passes                                          | 19        | none (checklist) |
 
 - Doc-only R- (R-17, R-18, R-21, R-23) are checked by the 6. VERIFY step and the prf-reviewer pass, not by Pest.
+
+
+## Traceability matrix
+
+| R-   | D-                         | T-                         | Doc section                                         |
+| ---- | -------------------------- | -------------------------- | --------------------------------------------------- |
+| R-1  | D-1, D-26, D-32            | T-19, T-39                 | 05 Refresh Action, 04 Fixture catalogue             |
+| R-2  | D-8                        | T-6, T-7, T-9              | 05 Parser rules                                     |
+| R-3  | D-7, D-8, D-35             | T-10 to T-18, T-20         | 05 Parser rules                                     |
+| R-4  | D-9                        | T-21, T-22                 | 05 Revision guard                                   |
+| R-5  | D-15, D-20, D-25           | T-25 to T-27               | 03 profiles, 07 Atomic claim                        |
+| R-6  | D-23                       | T-20, T-23                 | 03 profile_refresh_attempts, 05 State transitions   |
+| R-7  | D-19                       | T-28                       | 07 Interval rule                                    |
+| R-8  | D-20                       | T-29 to T-31               | 07 Due query, 07 Idempotent rerun                   |
+| R-9  | D-10 to D-13               | T-32, T-33, T-35, T-36     | 06 Outcome classes                                  |
+| R-10 | D-16 to D-18               | T-34, T-37                 | 06 Account isolation                                |
+| R-11 | D-9, D-14, D-15            | T-39, T-63                 | 06 Double processing defence                        |
+| R-12 | D-14                       | T-38                       | 06 Timeout chain                                    |
+| R-13 | D-21                       | T-40, T-41                 | 08 Log schema, 08 Redaction                         |
+| R-14 | D-31                       | T-42                       | 08 Metrics                                          |
+| R-15 | D-22, D-24, D-33           | T-1 to T-5, T-42, T-43     | 09 Scenarios                                        |
+| R-16 | D-7, D-23, D-32            | T-11, T-40                 | 05 Memory rules                                     |
+| R-17 | none                       | none                       | 13                                                  |
+| R-18 | D-24                       | none                       | 12                                                  |
+| R-19 | D-5, D-6, D-28             | T-44 to T-50, T-53 to T-55, T-60 | 14                                            |
+| R-20 | D-2, D-3, D-4, D-29, D-30  | T-56, T-57                 | 15                                                  |
+| R-21 | none                       | none                       | 19                                                  |
+| R-22 | D-27                       | T-58, T-59                 | 04 Real adapter                                     |
+| R-23 | none                       | none                       | 11, README.md                                       |
+
+- Every R- with code has at least one T-. Doc-only R- are listed with none on purpose.

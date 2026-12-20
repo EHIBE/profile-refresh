@@ -156,19 +156,20 @@ Paths are relative to app/Features/<Slice>/. Every class is final. Actions are f
 
 ## Routes
 
-| Name                         | Method | Path                                | Controller                | Ability          | Limiter            |
-| ---------------------------- | ------ | ----------------------------------- | ------------------------- | ---------------- | ------------------ |
-| profiles.profile.index       | GET    | /profiles                           | ListProfilesController    | profiles.view    | none               |
-| profiles.profile.show        | GET    | /profiles/{profile} whereNumber     | ShowProfileController     | profiles.view    | none               |
-| workload.run.show            | GET    | /workload                           | ShowWorkloadController    | workload.view    | none               |
-| workload.run.store           | POST   | /workload/runs                      | StartWorkloadController   | workload.run     | prf-workload, 5 per minute |
-| workload.fake-profile.show   | GET    | /fake-upstream/profiles/{username}  | ShowFakeProfileController | none, local or testing only | none    |
+| Name                       | Method | Path                                | Controller                | Action                  | Ability       | Limiter                    |
+| -------------------------- | ------ | ----------------------------------- | ------------------------- | ----------------------- | ------------- | -------------------------- |
+| profiles.profile.index     | GET    | /profiles                           | ListProfilesController    | ListProfilesAction      | profiles.view | prf-pages, 60 per minute   |
+| profiles.profile.show      | GET    | /profiles/{profile} whereNumber     | ShowProfileController     | ShowProfileAction       | profiles.view | prf-pages, 60 per minute   |
+| workload.run.show          | GET    | /workload                           | ShowWorkloadController    | ShowWorkloadAction      | workload.view | prf-pages, 60 per minute   |
+| workload.run.store         | POST   | /workload/runs                      | StartWorkloadController   | StartWorkloadAction     | workload.run  | prf-workload, 5 per minute |
+| workload.fake-profile.show | GET    | /fake-upstream/profiles/{username}  | ShowFakeProfileController | RenderFakeProfileAction | workload.fake | none                       |
 
 - All routes register through WebRouteGroup from the owning provider boot(). routes/web.php stays empty.
-- prf-workload is a new limiter constant on App\Shared\Http\RateLimiters, built the same way as prf-api.
-- The fake upstream route has no ability because it stands in for a third party. It is never registered outside local and testing (T-51).
-- Horizon serves /horizon behind viewHorizon (D-28).
-
+- prf-workload and prf-pages are new limiter constants on App\Shared\Http\RateLimiters, built the same way as prf-api.
+- {username} on the fake route is constrained with the D-35 pattern constant, so a mismatch is a 404 before any store access.
+- The fake upstream route is registered only when app.env is local or testing and upstream.driver is fake (T-51).
+- GET handlers never write. The workload page poll reads counters only. Samples come from RunWorkloadCommand or SampleWorkloadJob (T-73).
+- Horizon serves /horizon behind the viewHorizon gate only (D-28, T-65).
 
 ## Sequences
 

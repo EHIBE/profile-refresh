@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Features\Profiles\Policies;
+
+final class ProfilesAccess
+{
+    public const string REFRESH = 'profiles.refresh';
+}

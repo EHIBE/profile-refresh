@@ -56,3 +56,19 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-21 | Dedicated JSON refresh channel, single file, context via Log::withContext in job middleware | grep-friendly tracing | default stack channel | one file per stream, follows one profile easily | Logging, Contextual Information |
 | D-31 | M-3 from refresh_pending_since samples, not Horizon internals | Horizon wait API not verified | Horizon metrics repository | works in tests and Docker the same | 08 Metrics |
 | D-34 | Alerts through ProfileRefreshFailed after commit and a queued RaiseRefreshAlertListener on queue alerts | alerts must not fire for rolled back writes | log inline in the job | alert lines are consistent with the database | CLAUDE.md Events |
+
+
+## Delivery
+
+| ID   | Decision | Context | Alternatives | Consequences | Citation |
+| ---- | -------- | ------- | ------------ | ------------ | -------- |
+| D-24 | refresh.handler fixed or legacy, default fixed, plus refresh.account_allowlist for canaries | reproduce the incident, canary rollout | separate branches | one codebase runs both modes. Legacy is never a rollback target (12) | 12 Rollout |
+| D-26 | Fake upstream in the Workload slice, routes only in local and testing | avoids a Workload to Upstream edge | fake in Upstream | Upstream holds no test-only code | 02 Slices |
+| D-27 | Real OnlyFans adapter documented, disabled behind two switches | no credentials, terms of service | build it live | demo never touches the real site | 04 Real adapter |
+| D-28 | Pages, trigger and fake upstream allowed only when app.env is local or testing. Horizon gate local only, decided by the gate alone. Only the system actor holds profiles.refresh. ActorData::guest() added for page requests | no login scaffold wanted | login scaffold | deny by default outside local. Shared kernel change needs approval | Horizon, Dashboard Authorization |
+| D-29 | phpunit.xml MySQL defaults without force, compose overrides DB_HOST | one config for host and container | separate phpunit files | same suite in both places | Testing, Parallel Testing and Databases |
+| D-30 | Sail runtime published into docker/, inline init service, Chromium in the image | docker compose up must be the only command | require local PHP | first up is slow. Sail 8.5 runtime UNVERIFIED | Sail, Interacting With Databases (compose services). sail:publish UNVERIFIED |
+| D-33 | Legacy path records the true outcome, corrupted when its write disagrees | M-1 must be honest in both modes | trust the legacy result | before and after use one metric definition | 03 RefreshOutcomeEnum |
+| D-36 | Handler, seed and request_id travel in the job payload. Each job seeds its own Randomizer from seed plus profile id plus attempt | Horizon workers are separate processes, so command-time config never reaches them | a global config switch | a workload run touches only its own accounts. Determinism holds on the sync queue only | Queues, Creating Jobs |
+| D-37 | Every published port bound to 127.0.0.1, Redis unpublished with requirepass | Sail defaults bind all interfaces with known passwords | Sail defaults | nothing reachable from the LAN. Host tools reach MySQL on localhost only | 18 A02 |
+| D-38 | ActorKindEnum on ActorData with User, System, Guest. Policies decide on the kind, never on a null user id | guest must never be mistaken for system | guest as a null user | one shared kernel change, needs approval | 18 A01 |

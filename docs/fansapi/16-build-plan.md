@@ -48,3 +48,29 @@
 - Scope: the 11 fixture files in tests/Fixtures/upstream/, tests/Support/UpstreamFixtures, UpstreamProfileClient contract, UpstreamResponseData, the Upstream enums and exceptions, Support/GuardedUpstreamRequest, HttpUpstreamProfileClient, OnlyFansProfileClient, config/upstream.php, .env.example placeholders, ShowFakeProfileController, RenderFakeProfileAction, FakeProfileEngine, FakeProfileInput, FakeProfileResult, FakeScenarioData, FakeScenarioStore, WorkloadAccess, WorkloadPolicy and WorkloadAuthorizer with workload.fake, fake route gated to local and testing with the D-35 constraint.
 - Docs: 04, 18 A01 and A05.
 - Planned commits: T-51, T-58, T-59, T-70, T-78 first, then one per fixture group (valid, likes rejections, body rejections), helper, each class, config, env placeholders, route.
+
+
+## PRF-4 Legacy handler with red tests
+
+- Scope: LegacyRefreshProfileJob, LegacyRefreshProfileAction, Support/LegacyLikesHandler, config/refresh.php with handler legacy or fixed (default fixed).
+- Docs: 05 Legacy path, 01 Legacy handler behaviour.
+- Planned commits: T-1 to T-5 first, then each class.
+- T-1 to T-5 in PRF-4 assert the stored likes, revision and job completion only. The attempt outcome assertions (success or corrupted) are added in PRF-5, once the engines that classify the truth exist.
+
+## PRF-5 Parser, classifier and backoff engines
+
+- Scope: ParseProfilePayloadEngine, ClassifyUpstreamResponseEngine, BackoffEngine, ParsePayloadInput, ParsedPayloadData, ClassifyResponseInput, ClassificationResultData, BackoffInput, BackoffResult, ParseFailureEnum, FailureCodeEnum.
+- Docs: 05 Parser rules, 05 Outcome classification, 06 BackoffEngine.
+- Planned commits: T-6 to T-18 by dataset group, T-61, then each engine and DTO.
+
+## PRF-6 Refresh and register Actions
+
+- Scope: RegisterProfileAction, CreateCustomerAccountAction, RefreshProfileAction, ProfilesAuthorizer, ProfilesAccess, ProfilesPolicy, RefreshOutcomeEnum, ProfileRefreshSucceeded, ProfileRefreshFailed, the DTOs RefreshProfileData, RefreshResultData, ProfileData, RegisterProfileData, CreateCustomerAccountData, AttemptData. ActorData::guest() and ActorKindEnum (shared kernel change, needs approval, D-38), because T-24 refuses a guest.
+- Docs: 05 Revision guard, 05 Transaction boundaries, 05 State transitions.
+- Planned commits: T-19 to T-26 and T-66 first, plus the T-74 and T-75 rows for these Actions, then each class.
+
+## PRF-7 Job, retries, timeout chain
+
+- Scope: RefreshProfileJob with retryUntil, maxExceptions, $timeout, uniqueId, uniqueFor, uniqueVia, tags, failed(), FinalizeFailedRefreshAction, WithoutOverlapping middleware, config/queue.php retry_after 40, config/horizon.php supervisors, injected Random\Randomizer binding, tests/Unit/TimeoutChainTest.
+- Docs: 06.
+- Planned commits: T-27, T-32, T-33, T-35, T-36, T-38, T-39, T-83 first, then the job, the Action, each config change, the Randomizer binding.

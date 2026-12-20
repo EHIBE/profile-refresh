@@ -7,7 +7,7 @@
 ## Client contract
 
 - Interface App\Features\Upstream\Contracts\UpstreamProfileClient, one method fetch(string $username): UpstreamResponseData.
-- The client never throws on HTTP status or transport failure. It returns UpstreamResponseData with status null and transport_failure set. It throws only for misconfiguration: UpstreamDisabledException, UpstreamHostNotAllowedException, InvalidUsernameException.
+- The client never throws on HTTP status or transport failure. It returns UpstreamResponseData with status null and transport_failure set. It throws only for misconfiguration: UpstreamDisabledException, UpstreamHostNotAllowedException, InvalidUsernameException. Exception messages never carry the URL, headers or body.
 - Binding in UpstreamFeatureProvider register() by config upstream.driver.
 
 | upstream.driver | Bound class               | Default |
@@ -15,22 +15,27 @@
 | fake            | HttpUpstreamProfileClient | yes     |
 | onlyfans        | OnlyFansProfileClient     | no      |
 
-### HttpUpstreamProfileClient rules
+### GuardedUpstreamRequest rules
 
-| Rule                    | Value                                                        | Source               |
-| ----------------------- | ------------------------------------------------------------ | -------------------- |
-| Base URL                | config upstream.base_url, default http://laravel.test/fake-upstream in Docker | D-26 |
-| Host allowlist          | config upstream.allowed_hosts, request refused when the base URL host is absent | D-35, 18 A01 |
-| Username check          | pattern D-35 before the URL is built, then rawurlencode     | 18 A05               |
-| Redirects               | not followed. A 3xx is classified Malformed                 | 18 A01               |
-| Connect timeout         | 3 s                                                          | D-14                 |
-| Total timeout           | 10 s                                                         | D-14                 |
-| Client-side retry       | none. Retries belong to the job (06)                         | D-12                 |
-| Body cap                | read at most D-7 plus 1 bytes from the stream, set truncated when exceeded | D-7  |
-| Headers kept            | Retry-After only                                             | D-23                 |
+Both clients and the legacy path build every request through Support/GuardedUpstreamRequest.
+
+| Rule               | Value                                                                                    | Source        |
+| ------------------ | ---------------------------------------------------------------------------------------- | ------------- |
+| Base URL           | config upstream.base_url, default http://laravel.test/fake-upstream in Docker           | D-26          |
+| Scheme             | https, or http only when the host is in upstream.allowed_hosts and app.env is local or testing | 18 A01  |
+| Host allowlist     | parsed scheme, host and port must match an upstream.allowed_hosts entry exactly         | D-35, 18 A01  |
+| Username check     | pattern D-35 before the URL is built, then rawurlencode                                  | 18 A05        |
+| Redirects          | not followed. A 3xx is classified Malformed with redirect_refused                       | 18 A01        |
+| Connect timeout    | 3 s                                                                                      | D-14          |
+| Total timeout      | 10 s                                                                                     | D-14          |
+| Client-side retry  | none in the fixed path. Retries belong to the job (06)                                   | D-12          |
+| Encoding           | Accept-Encoding identity, decode_content false, so no decompression bomb is possible     | 18 AB-4       |
+| Body cap           | stream true. A Content-Length above D-7 is refused before reading. Otherwise read at most D-7 plus 1 bytes, then close, set truncated when exceeded | D-7 |
+| Headers kept       | Retry-After only                                                                         | D-23          |
+| throw()            | never called, so RequestException text with URL and body never reaches a log             | 08 Redaction  |
 
 - Timeouts use Http::connectTimeout and Http::timeout. A breach raises ConnectionException, mapped to TransportFailureEnum (search-docs: Http Client, Timeout).
-
+- The stream option, decode_content and the Content-Length precheck are Guzzle request options passed through Http::withOptions. UNVERIFIED until T-70 proves at most 65537 bytes are read from a 10 MB stream.
 
 ## Payload shape
 

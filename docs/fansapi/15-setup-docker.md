@@ -37,3 +37,28 @@ The init service runs these steps in order, inline in compose.yaml. Each step is
 - Steps live inline, not in a shell script file, so Windows line endings cannot break them (Windows notes).
 - The playwright Chromium binary for browser tests is installed in the image at build time with npx playwright install --with-deps chromium, pinned to the playwright version in package.json (D-30).
 - docker compose up waits for init to exit 0 before laravel.test, horizon and scheduler start. A failing step stops the stack with the failing command in docker compose logs init.
+
+
+## Ports
+
+| Port | Service      | Override env    | Binding        | URL                               |
+| ---- | ------------ | --------------- | -------------- | --------------------------------- |
+| 80   | laravel.test | APP_PORT        | 127.0.0.1 only | http://localhost                  |
+| 80   | laravel.test | APP_PORT        | 127.0.0.1 only | http://localhost/horizon          |
+| 5173 | laravel.test | VITE_PORT       | 127.0.0.1 only | dev server, only with npm run dev |
+| 3306 | mysql        | FORWARD_DB_PORT | 127.0.0.1 only | host access for host-side Pest    |
+| none | redis        | none            | not published  | reachable only inside the compose network |
+
+- Every published port is written as 127.0.0.1:${VAR:-default}:container, so nothing is reachable from the LAN (D-37, T-64). The Sail default binds all interfaces, which would expose MySQL with the default sail password and let anyone push queue payloads into Redis.
+- Redis is never published and runs with requirepass. REDIS_PASSWORD has a local-only default in compose.yaml and .env.example.
+
+## Healthchecks
+
+| Service      | Test                                  | Interval | Retries |
+| ------------ | ------------------------------------- | -------- | ------- |
+| mysql        | mysqladmin ping -h localhost          | 5 s      | 20      |
+| redis        | redis-cli -a $REDIS_PASSWORD ping     | 5 s      | 20      |
+| laravel.test | curl -f http://localhost/up           | 10 s     | 10      |
+| horizon      | php artisan horizon:status            | 30 s     | 3       |
+
+- /up is the framework health route already set in bootstrap/app.php.

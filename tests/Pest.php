@@ -16,3 +16,9 @@ pest()->extend(TestCase::class)
 
 pest()->extend(TestCase::class)
     ->in('Browser');
+
+dataset('non_local_envs', [
+    'production' => 'production',
+    'staging' => 'staging',
+    'empty' => '',
+]);

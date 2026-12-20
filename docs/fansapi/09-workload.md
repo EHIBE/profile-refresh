@@ -48,3 +48,33 @@
 - workload:run starts the run, then samples once per second with SampleWorkloadAction until every run profile has refresh_pending_since null or --timeout passes. It prints the run id and exits 0 when finished, 1 on timeout.
 - workload:report prints the M-1 to M-5 table for each run and, with --last=2, a side-by-side comparison. --json prints the same data as JSON for the results doc.
 - The UI trigger on /workload calls the same StartWorkloadAction (14).
+
+
+## Expected output shape
+
+The shape, not the numbers. Numbers come only from a real run.
+
+```text
+Run 12  mode legacy  seed 2026  N 40  M 10  W 20  latency 50-150  workers 4
+M-1 true successes .............. <int>
+M-2 upstream calls per success .. <float, 2 decimals> or undefined
+M-3 oldest waiting age ms ........ <int>
+M-4 completed minus true success . <int>
+M-5 wrong likes profiles ......... <int> of 50
+```
+
+- Expected direction, to be confirmed by the run: in legacy mode M-4 is large and M-5 shows many wrong profiles. In fixed mode M-4 is 0 or close to it and M-5 is 0 once W has passed. This is a hypothesis until 09 Results holds real output.
+
+## Chaos script (optional)
+
+Manual check for R-11, not part of Pest (T-63).
+
+```sh
+docker compose exec -d laravel.test php artisan workload:run --mode=fixed --rate-limit-seconds=0
+docker compose kill horizon
+docker compose up -d horizon
+docker compose exec laravel.test php artisan workload:report --last=1
+```
+
+- Expected: after Horizon restarts, jobs whose reservation expired are re-run after retry_after 40 s. Their attempt rows show duplicate where the first run had already committed. No profile ends with likes from an older revision.
+- This proves recovery after a real SIGKILL of every worker. It does not prove behaviour under Redis failover or clock skew (06 Double processing defence).

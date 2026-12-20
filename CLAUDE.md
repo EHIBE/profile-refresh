@@ -78,10 +78,11 @@
 - PRF-11 done: workload_runs and workload_samples, StartWorkloadAction (fresh accounts through the Profiles Actions, run lock, busy-first claim), SampleWorkloadAction, SampleWorkloadJob, BuildWorkloadReportAction (M-1 to M-5), RefreshMetricsQuery, workload:run and workload:report, workload.run and workload.view, completion and upstream call counters (D-49, D-50) (T-42, T-43, T-67, T-79, T-80).
 - PRF-12 done: Inertia 3 with React 19 and TypeScript 7, HandleInertiaRequests on web, Scout database engine, Profiles/Index, Profiles/Show and Workload/Show in the ledger direction (PRODUCT.md, .impeccable/surfaces), profiles.view, prf-pages and prf-workload limiters, dev CSP origins local only, workload trigger with queued sampling (D-51 to D-53) (T-46 to T-50, T-56, T-60, T-68, T-69, T-72, T-73).
 - PRF-13 done: browser tests for the three pages on desktop and mobile with no JavaScript errors or console output (T-53 to T-55), FrontendOutputTest forbids dangerouslySetInnerHTML, inline styles and eval in resources/js.
+- PRF-14 done: legacy run 8 and fixed run 9 measured in Docker (M-1 0 vs 50, M-4 50 vs 0, M-5 50 vs 0 of 50), T-63 chaos run 10 recovered. Cache reads accept the numeric strings Redis returns (cooldown gate, fake scenario, workload counters). compose.yaml pins the app DB credentials and the Redis queue.
 
 ## Pending Queue
 
-- PRF-14 to PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
+- PRF-15 from docs/fansapi/16-build-plan.md, in order, one at a time. Each ticket that needs a FeatureMap edge, a package or a shared kernel change stops for approval first.
 
 ## Known Bugs
 

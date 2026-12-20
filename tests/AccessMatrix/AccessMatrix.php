@@ -20,6 +20,13 @@ final class AccessMatrix
             MatrixRow::ability('workload.fake', ['guest', 'system']),
             MatrixRow::ability('workload.run', ['guest', 'system']),
             MatrixRow::ability('workload.view', ['guest', 'system']),
+            MatrixRow::ability('profiles.view', ['guest', 'system']),
+            MatrixRow::route('home.page.show', ['guest', 'user', 'system']),
+            MatrixRow::route('profiles.profile.index', ['guest', 'system']),
+            MatrixRow::route('profiles.profile.show', ['guest', 'system']),
+            MatrixRow::route('workload.run.show', ['guest', 'system']),
+            MatrixRow::route('workload.run.store', ['guest', 'system']),
+            MatrixRow::route('workload.fake-profile.show', ['guest', 'system']),
         ];
     }
 

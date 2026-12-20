@@ -102,3 +102,18 @@ The workload report then measures the same busy scenario in both modes. "True su
 - **Keep accounts apart.** When one account gets a 429, its other jobs wait out the cooldown without calling the upstream. Each account can use at most 2 of the 4 workers, so a calm account always gets through.
 - **Write down every attempt.** Each try is recorded with its outcome, HTTP status and revision. That is how the report can tell real success from a job that merely finished.
 - **Log so a human can follow it.** Every log line carries the profile, account, job and attempt, with secrets removed.
+
+
+## Before and after
+
+Filled by the build run with real output.
+
+| Measure                                     | Broken | Fixed |
+| ------------------------------------------- | ------ | ----- |
+
+## Remaining limits
+
+- The fake upstream is mine. The real platform needs a logged-in session and signed requests, and I have not verified how that works. The real client is written as an adapter but switched off.
+- Locks make double processing rare, not impossible. The revision check is what makes the rare case harmless.
+- The workload runs 4 workers on one machine. It says nothing about running at 50 million refreshes a day. The scaling doc explains what I would measure first.
+- The page, trigger and Horizon dashboard only open in the local environment. There is no login.

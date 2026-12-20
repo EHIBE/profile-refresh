@@ -48,90 +48,111 @@ Planned change to tests/Architecture/FeatureMap.php DEPENDENCIES. Status: needs 
 
 ## Layer table
 
-Paths are relative to app/Features/<Slice>/. Every class is final. Actions are final readonly.
+Paths are relative to app/Features/<Slice>/. Every class is final. Actions are final readonly. Every Action carries #[RequiresAbility] with the ability in the Ability column and authorizes first through its slice Authorizer.
 
 ### Upstream
 
-| Layer     | Class                                     | Role                                                                                  |
-| --------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
-| Contracts | UpstreamProfileClient                     | fetch(string $username): UpstreamResponseData                                         |
-| Support   | HttpUpstreamProfileClient                 | Http client to the configured base URL, host allowlist, no redirects, D-14 timeouts, D-7 cap |
-| Support   | OnlyFansProfileClient                     | real adapter, throws UpstreamDisabledException unless enabled (D-27)                  |
-| Engines   | Actions/Engines/ParseProfilePayloadEngine | body string to ParsedPayloadData, rules in 05 Parser rules                            |
-| Engines   | Actions/Engines/ClassifyUpstreamResponseEngine | status, transport failure and parse result to UpstreamOutcomeEnum               |
-| DTOs      | UpstreamResponseData                      | status, retry_after_seconds, body, body_bytes, truncated, duration_ms, transport_failure |
-| DTOs      | ParsedPayloadData                         | username, display_name, likes, revision, failure                                      |
-| DTOs      | ClassifyResponseInput                     | status, transport_failure, parse_failure                                              |
-| Enums     | UpstreamOutcomeEnum                       | Success, RateLimited, ServerError, Timeout, Malformed, Permanent                      |
-| Enums     | ParseFailureEnum                          | rejection codes in 05 Parser rules                                                    |
-| Enums     | TransportFailureEnum                      | ConnectTimeout, ReadTimeout, ConnectionFailed                                         |
-| Enums     | UpstreamDriverEnum                        | Fake, OnlyFans                                                                        |
-| Exceptions | UpstreamDisabledException, UpstreamHostNotAllowedException, InvalidUsernameException | extend ProblemException with static factories |
-| Providers | UpstreamFeatureProvider                   | binds UpstreamProfileClient by config upstream.driver in register()                   |
-
+| Layer      | Class                                          | Role                                                                                  | Ability         |
+| ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- | --------------- |
+| Contracts  | UpstreamProfileClient                          | fetch(string $username): UpstreamResponseData                                         | none            |
+| Support    | GuardedUpstreamRequest                         | shared request builder: https or allowlisted host, no redirects, D-14 timeouts, D-7 stream cap | none   |
+| Support    | HttpUpstreamProfileClient                      | fake or generic upstream through GuardedUpstreamRequest                               | none            |
+| Support    | OnlyFansProfileClient                          | real adapter through GuardedUpstreamRequest, throws UpstreamDisabledException unless enabled (D-27) | none |
+| Support    | UpstreamAuthorizer                             | Gate::forUser, passes ActorData as the policy argument, throws ForbiddenException     | none            |
+| Engines    | Actions/Engines/ParseProfilePayloadEngine      | execute(ParsePayloadInput): ParsedPayloadData, rules in 05 Parser rules               | none            |
+| Engines    | Actions/Engines/ClassifyUpstreamResponseEngine | execute(ClassifyResponseInput): ClassificationResultData                              | none            |
+| Actions    | ProbeUpstreamAction                            | one fetch, classify and parse, no write, returns ProbeResultData                      | upstream.probe  |
+| DTOs       | UpstreamResponseData                           | status, retry_after_seconds, body, body_bytes, truncated, duration_ms, transport_failure | none         |
+| DTOs       | ParsePayloadInput                              | body, body_bytes, truncated, requested_username, max_bytes                            | none            |
+| DTOs       | ParsedPayloadData                              | username, display_name, likes, revision, failure                                      | none            |
+| DTOs       | ClassifyResponseInput                          | status, transport_failure, parse_failure                                              | none            |
+| DTOs       | ClassificationResultData                       | outcome UpstreamOutcomeEnum, failure_code FailureCodeEnum or ParseFailureEnum or null | none            |
+| DTOs       | ProbeResultData                                | status, outcome, failure_code, payload_bytes, payload_sha256                          | none            |
+| Enums      | UpstreamOutcomeEnum                            | Success, RateLimited, ServerError, Timeout, Malformed, Permanent                      | none            |
+| Enums      | ParseFailureEnum                               | rejection codes in 05 Parser rules                                                    | none            |
+| Enums      | FailureCodeEnum                                | non-parse failure codes in 05 Outcome classification                                  | none            |
+| Enums      | TransportFailureEnum                           | ConnectTimeout, ReadTimeout, ConnectionFailed                                         | none            |
+| Enums      | UpstreamDriverEnum                             | Fake, OnlyFans                                                                        | none            |
+| Exceptions | UpstreamDisabledException, UpstreamHostNotAllowedException, InvalidUsernameException | extend ProblemException with static factories   | none            |
+| Policies   | UpstreamAccess, UpstreamPolicy                 | constant PROBE upstream.probe, system actor only                                      | none            |
+| Console    | ProbeUpstreamCommand                           | upstream:probe {username}, system actor                                               | upstream.probe  |
+| Providers  | UpstreamFeatureProvider                        | binds UpstreamProfileClient by config upstream.driver in register()                   | none            |
 
 ### Profiles
 
-| Layer         | Class                                   | Role                                                                          |
-| ------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
-| Models        | CustomerAccount, Profile, ProfileRefreshAttempt | tables in 03. Profile uses Scout Searchable (D-5)                     |
-| Queries       | Models/Queries/DueProfilesQuery         | ids of due, unclaimed profiles, lazyById                                       |
-| Queries       | Models/Queries/ProfileListQuery         | Scout search plus status, returns ProfileListItemData                          |
-| Queries       | Models/Queries/ProfileDetailQuery       | one profile plus last 50 attempts, returns ProfileDetailData                   |
-| Queries       | Models/Queries/EloquentRefreshMetricsQuery | implements Contracts/RefreshMetricsQuery for Workload                       |
-| Contracts     | RefreshMetricsQuery                     | metrics M-1 to M-5 for a set of account ids and a time window                  |
-| Actions       | RegisterProfileAction                   | upsert on (account_id, username), returns ProfileData                          |
-| Actions       | ClaimDueProfilesAction                  | conditional claim then dispatch RefreshProfileJob or LegacyRefreshProfileJob   |
-| Actions       | RefreshProfileAction                    | fixed path: classify, parse, revision guard, attempt row, state columns        |
-| Actions       | FinalizeFailedRefreshAction             | retry budget exhausted: final failure state, release claim                     |
-| Actions       | LegacyRefreshProfileAction              | broken path, delegates to Support/LegacyLikesHandler                           |
-| Engines       | Actions/Engines/RefreshIntervalEngine   | likes and last success epoch to next due epoch (07)                           |
-| Engines       | Actions/Engines/BackoffEngine           | outcome, attempt, Retry-After, jitter roll to delay seconds (06)              |
-| Support       | LegacyLikesHandler                      | reproduces L-1 to L-5. Exists only for the before run                          |
-| Support       | ProfilesAuthorizer                      | Gate::forUser($actor), throws ForbiddenException on deny                      |
-| Support       | RefreshLogContext                       | job middleware, Log::withContext with the 08 keys                             |
-| Support       | AccountCooldownGate                     | job middleware, releases jobs of a cooled account without an HTTP call        |
-| Support       | AccountConcurrencyFunnel                | job middleware, per-account concurrency cap (D-16)                            |
-| Jobs          | RefreshProfileJob, LegacyRefreshProfileJob | ShouldQueue. RefreshProfileJob also ShouldBeUnique                         |
-| Events        | ProfileRefreshSucceeded, ProfileRefreshFailed | ShouldDispatchAfterCommit                                               |
-| Listeners     | RaiseRefreshAlertListener               | ShouldQueue, writes the alert line for malformed and exhausted failures       |
-| DTOs          | ProfileData, RefreshProfileData, RefreshResultData, ProfileListItemData, ProfileDetailData, AttemptData, RefreshMetricsData, RegisterProfileData | final readonly |
-| Enums         | RefreshOutcomeEnum, ProfileStatusEnum, RefreshHandlerEnum | values in 03 and 05                                         |
-| Policies      | ProfilesAccess, ProfilesPolicy          | constants VIEW profiles.view, REFRESH profiles.refresh                        |
-| Http          | ListProfilesController, ShowProfileController, ListProfilesRequest | Inertia pages (14)                                 |
-| Console       | DispatchDueProfilesCommand              | profiles:dispatch-due, scheduled every minute                                 |
-| Providers     | ProfilesFeatureProvider                 | policy, routes, command, listener, schedule, Contracts binding               |
+| Layer     | Class                                          | Role                                                                          | Ability          |
+| --------- | ---------------------------------------------- | ----------------------------------------------------------------------------- | ---------------- |
+| Models    | CustomerAccount, Profile, ProfileRefreshAttempt | tables in 03. Profile uses Scout Searchable (D-5)                            | none             |
+| Queries   | Models/Queries/DueProfilesQuery                | yields DueProfileChunkData of up to 500 due, unclaimed ids                    | none             |
+| Queries   | Models/Queries/StaleClaimsQuery                | yields DueProfileChunkData of claims older than 1800 s                        | none             |
+| Queries   | Models/Queries/ProfileListQuery                | Scout search plus status, returns ProfileListPageData                         | none             |
+| Queries   | Models/Queries/ProfileDetailQuery              | one profile plus last 50 attempts, returns ProfileDetailData                  | none             |
+| Queries   | Models/Queries/EloquentRefreshMetricsQuery     | implements Contracts/RefreshMetricsQuery for Workload                         | none             |
+| Contracts | RefreshMetricsQuery                            | attempt counts by outcome and status, per-profile likes, revision and pending state for account ids and a window | none |
+| Actions   | ListProfilesAction                             | page read through ProfileListQuery                                            | profiles.view    |
+| Actions   | ShowProfileAction                              | page read through ProfileDetailQuery, NotFoundException for unknown ids       | profiles.view    |
+| Actions   | CreateCustomerAccountAction                    | firstOrCreate by name, returns CustomerAccountData                            | profiles.manage  |
+| Actions   | RegisterProfileAction                          | upsert on (account_id, username), returns ProfileData                         | profiles.manage  |
+| Actions   | CooldownAccountAction                          | sets upstream:cooldown:{account_id} for n seconds                             | profiles.manage  |
+| Actions   | ClaimDueProfilesAction                         | conditional claim per profile in a transaction, dispatch after commit         | profiles.refresh |
+| Actions   | RefreshProfileAction                           | fixed path: classify, parse, revision guard, attempt row, state columns        | profiles.refresh |
+| Actions   | RecordCooldownSkipAction                       | writes the cooldown_skipped attempt row for AccountCooldownGate               | profiles.refresh |
+| Actions   | FinalizeFailedRefreshAction                    | retry budget exhausted: final failure state, release claim                    | profiles.refresh |
+| Actions   | LegacyRefreshProfileAction                     | broken path, delegates to Support/LegacyLikesHandler                          | profiles.refresh |
+| Engines   | Actions/Engines/RefreshIntervalEngine          | execute(RefreshIntervalInput): RefreshIntervalResult (07)                     | none             |
+| Engines   | Actions/Engines/BackoffEngine                  | execute(BackoffInput): BackoffResult (06)                                     | none             |
+| Support   | LegacyLikesHandler                             | reproduces L-1 to L-5. Exists only for the before run                         | none             |
+| Support   | ProfilesAuthorizer                             | Gate::forUser, passes ActorData as the policy argument, throws ForbiddenException | none         |
+| Support   | RefreshLogContext                              | job middleware, Log::withContext with the 08 keys                             | none             |
+| Support   | AccountCooldownGate                            | job middleware, releases jobs of a cooled account without an HTTP call, calls RecordCooldownSkipAction | none |
+| Support   | AccountConcurrencyFunnel                       | job middleware, per-account concurrency cap (D-16)                            | none             |
+| Jobs      | RefreshProfileJob, LegacyRefreshProfileJob     | ShouldQueue. RefreshProfileJob also ShouldBeUnique. Payload carries handler, seed and request_id (D-36) | none |
+| Events    | ProfileRefreshSucceeded, ProfileRefreshFailed  | ShouldDispatchAfterCommit                                                     | none             |
+| Listeners | RaiseRefreshAlertListener                      | ShouldQueue, writes the alert line for malformed and exhausted failures       | none             |
+| DTOs      | ProfileData, CustomerAccountData, RegisterProfileData, ClaimProfilesData, ClaimResultData, DueProfileChunkData, RefreshProfileData, RefreshResultData, ProfileListPageData, ProfileListItemData, ProfileDetailData, AttemptData, RefreshMetricsData, RefreshIntervalInput, RefreshIntervalResult, BackoffInput, BackoffResult | final readonly | none |
+| Enums     | RefreshOutcomeEnum, ProfileStatusEnum, RefreshHandlerEnum | values in 03 and 05                                                | none             |
+| Policies  | ProfilesAccess, ProfilesPolicy                 | constants VIEW profiles.view, REFRESH profiles.refresh, MANAGE profiles.manage | none            |
+| Http      | ListProfilesController, ShowProfileController, ListProfilesRequest | Inertia pages (14)                                         | none             |
+| Console   | DispatchDueProfilesCommand, CooldownAccountCommand | profiles:dispatch-due every minute, profiles:cooldown {account_id} {seconds} | profiles.refresh, profiles.manage |
+| Providers | ProfilesFeatureProvider                        | policy, routes, commands, listener, schedule, Contracts binding, config values injected into Actions | none |
 
+- profiles.refresh and profiles.manage are held by the system actor only. profiles.view is held by guest and system when app.env is local or testing (D-28).
 
 ### Workload
 
-| Layer     | Class                                           | Role                                                              |
-| --------- | ----------------------------------------------- | ----------------------------------------------------------------- |
-| Models    | WorkloadRun, WorkloadSample                     | run parameters and the per-second M-3 samples (03)                |
-| Actions   | StartWorkloadAction                             | validate parameters, create run, register profiles, set scenario, claim |
-| Actions   | SampleWorkloadAction                            | one M-3 sample and the completed-job counter for the active run   |
-| Actions   | BuildWorkloadReportAction                       | M-1 to M-5 through Profiles Contracts/RefreshMetricsQuery         |
-| Actions   | RenderFakeProfileAction                         | fake upstream response for a username under the active scenario  |
-| Engines   | Actions/Engines/FakeProfileEngine               | deterministic synthetic payload from seed and username            |
-| Support   | WorkloadAuthorizer                              | Gate::forUser($actor), throws ForbiddenException on deny          |
-| Support   | FakeScenarioStore                               | reads and writes the scenario in the redis cache store            |
-| DTOs      | StartWorkloadData, WorkloadRunData, WorkloadReportData, FakeScenarioData, WorkloadCountersData | final readonly |
-| Enums     | WorkloadModeEnum                                | Legacy legacy, Fixed fixed                                        |
-| Policies  | WorkloadAccess, WorkloadPolicy                  | constants VIEW workload.view, RUN workload.run                    |
-| Http      | ShowWorkloadController, StartWorkloadController, ShowFakeProfileController, StartWorkloadRequest | pages, trigger, fake upstream |
-| Console   | RunWorkloadCommand, WorkloadReportCommand       | workload:run, workload:report                                     |
-| Providers | WorkloadFeatureProvider                         | policy, routes (fake routes local or testing only), commands, Queue::after counter |
+| Layer     | Class                                           | Role                                                              | Ability        |
+| --------- | ----------------------------------------------- | ----------------------------------------------------------------- | -------------- |
+| Models    | WorkloadRun, WorkloadSample                     | run parameters and the per-second M-3 samples (03)                | none           |
+| Actions   | ShowWorkloadAction                              | page read: last 10 runs and the active run counters               | workload.view  |
+| Actions   | StartWorkloadAction                             | refuse unless local or testing and driver fake, create run, accounts and profiles through Profiles Actions, set scenario, claim with the run mode | workload.run |
+| Actions   | SampleWorkloadAction                            | one M-3 sample and the counters for the active run                | workload.run   |
+| Actions   | BuildWorkloadReportAction                       | M-1 to M-5 through Profiles Contracts/RefreshMetricsQuery, M-5 compared here with FakeProfileEngine | workload.view |
+| Actions   | RenderFakeProfileAction                         | fake upstream response for a username under the active scenario  | workload.fake  |
+| Engines   | Actions/Engines/FakeProfileEngine               | execute(FakeProfileInput): FakeProfileResult, deterministic payload from seed and username | none |
+| Support   | WorkloadAuthorizer                              | Gate::forUser, passes ActorData as the policy argument, throws ForbiddenException | none |
+| Support   | FakeScenarioStore                               | reads and writes the scenario in the redis cache store, keys workload:fake:{run_id}:* | none |
+| Jobs      | SampleWorkloadJob                               | samples a UI-started run once per second until it finishes        | none           |
+| DTOs      | StartWorkloadData, WorkloadRunData, WorkloadReportData, FakeScenarioData, WorkloadCountersData, FakeProfileInput, FakeProfileResult | final readonly | none |
+| Enums     | WorkloadModeEnum                                | Legacy legacy, Fixed fixed                                        | none           |
+| Exceptions | WorkloadDisabledException, WorkloadAlreadyRunningException | extend ProblemException                                | none           |
+| Policies  | WorkloadAccess, WorkloadPolicy                  | constants VIEW workload.view, RUN workload.run, FAKE workload.fake | none          |
+| Http      | ShowWorkloadController, StartWorkloadController, ShowFakeProfileController, StartWorkloadRequest | pages, trigger, fake upstream | none |
+| Console   | RunWorkloadCommand, WorkloadReportCommand       | workload:run, workload:report, system actor                       | workload.run, workload.view |
+| Providers | WorkloadFeatureProvider                         | policy, routes (fake routes local or testing only), commands, Queue::after and RequestSending counters | none |
+
+- workload.view, workload.run and workload.fake are held by guest and system only when app.env is local or testing. Every other env value, including an empty one, denies (D-28).
 
 ### Shared and app
 
-| Path                                               | Role                                                    |
-| -------------------------------------------------- | ------------------------------------------------------- |
-| app/Shared/Http/Middleware/HandleInertiaRequests.php | Inertia root view, shared props, CSP nonce passthrough |
-| app/Providers/HorizonServiceProvider.php           | published by horizon:install, viewHorizon gate local only |
-| resources/views/app.blade.php                      | Inertia root template with @vite and the CSP nonce       |
-| resources/js/Pages/Profiles/Index.tsx, Show.tsx, Workload/Show.tsx | React pages (14)                          |
-| config/upstream.php, config/refresh.php, config/workload.php | D- values. env() only here                     |
-
+| Path                                                 | Role                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------- |
+| app/Shared/Http/Middleware/HandleInertiaRequests.php | Inertia root view and shared props. Reads the nonce from Vite::cspNonce(), never sets one |
+| app/Shared/Logging/RedactSecretsProcessor.php        | Monolog processor on every channel (08 Redaction)       |
+| app/Shared/Authorization/ActorKindEnum.php           | System, User, Guest (D-38)                              |
+| app/Providers/HorizonServiceProvider.php             | published by horizon:install, authorization() overridden so only the viewHorizon gate decides |
+| resources/views/app.blade.php                        | Inertia root template with @vite                        |
+| resources/js/app.tsx, resources/js/Pages/Profiles/Index.tsx, Show.tsx, resources/js/Pages/Workload/Show.tsx | React pages (14) |
+| config/upstream.php, config/refresh.php, config/workload.php | D- values. env() only here                      |
 
 ## Routes
 

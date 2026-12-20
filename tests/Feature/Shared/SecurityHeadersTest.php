@@ -45,7 +45,8 @@ it('sends hsts only over https', function (): void {
         ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 });
 
-it('allows the vite dev server while it is running', function (): void {
+it('allows the vite dev server while it is running in local', function (): void {
+    config(['app.env' => 'local']);
     $hot_file = tempnam(sys_get_temp_dir(), 'vite-hot');
     file_put_contents($hot_file, 'http://localhost:5173');
     app(Vite::class)->useHotFile($hot_file);

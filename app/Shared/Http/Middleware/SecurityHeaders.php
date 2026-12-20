@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Http\Middleware;
 
 use Closure;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Foundation\Vite;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +16,10 @@ final readonly class SecurityHeaders
 
     private const string API_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
-    public function __construct(private Vite $vite) {}
+    public function __construct(
+        private Vite $vite,
+        private Repository $config,
+    ) {}
 
     /**
      * @param  Closure(Request): Response  $next
@@ -59,7 +63,7 @@ final readonly class SecurityHeaders
 
     private function devServerSources(): string
     {
-        if (! $this->vite->isRunningHot()) {
+        if ($this->config->get('app.env') !== 'local' || ! $this->vite->isRunningHot()) {
             return '';
         }
 

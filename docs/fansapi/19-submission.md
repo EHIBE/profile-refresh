@@ -44,3 +44,25 @@ tar -tf ../Firstname_Lastname.zip | grep -E 'composer\.lock$|package-lock\.json$
 
 - The first command prints nothing. The second prints both lockfiles.
 - tar reads zip files on Windows 10 and later, macOS and Linux.
+
+
+## Secret and data checks
+
+```sh
+git grep -nE 'ONLYFANS_(SESSION_COOKIE|SIGNING_RULES_URL|USER_ID)=.+' -- . ':!docs'
+git grep -nIiE 'authorization: bearer|set-cookie:' -- tests app config
+composer audit
+npm audit --omit=dev
+```
+
+- The two git grep commands print nothing. .env.example keeps those keys empty.
+- Audit output with a high or critical finding blocks submission until fixed or documented in 17 with a reason.
+
+## Final verification
+
+1. Unzip into an empty folder outside the repository.
+2. Follow README.md word for word with only Docker Desktop running.
+3. Open the app URL and the Horizon URL from README.md.
+4. Run the broken run, the fixed run and the report from README.md and compare with 09 Results.
+5. Run the test command from README.md. Zero failures.
+6. Delete the folder and the Docker volumes with docker compose down -v.

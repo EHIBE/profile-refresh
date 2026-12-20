@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Features\Profiles\Jobs;
 
+use App\Features\Profiles\Actions\CooldownAccountAction;
 use App\Features\Profiles\Actions\Engines\BackoffEngine;
 use App\Features\Profiles\Actions\FinalizeFailedRefreshAction;
 use App\Features\Profiles\Actions\RefreshProfileAction;
 use App\Features\Profiles\DTOs\BackoffInput;
+use App\Features\Profiles\DTOs\CooldownAccountData;
 use App\Features\Profiles\DTOs\FinalizeFailedRefreshData;
 use App\Features\Profiles\DTOs\RefreshProfileData;
 use App\Features\Profiles\Enums\RefreshOutcomeEnum;
 use App\Features\Profiles\Exceptions\RetryBudgetExhaustedException;
 use App\Features\Profiles\Models\Profile;
+use App\Features\Profiles\Support\AccountConcurrencyFunnel;
+use App\Features\Profiles\Support\AccountCooldownGate;
 use App\Features\Upstream\Contracts\UpstreamProfileClient;
 use App\Shared\Authorization\ActorData;
 use Carbon\CarbonImmutable;
@@ -34,7 +38,7 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
 
     private const int TRANSIENT_BUDGET = 5;
 
-    private const int ROLL_MAX = 1000000;
+    public const int ROLL_MAX = 1000000;
 
     private const int OVERLAP_EXPIRE_SECONDS = 30;
 
@@ -83,10 +87,12 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
     {
         return [
             new WithoutOverlapping((string) $this->profile_id)->expireAfter(self::OVERLAP_EXPIRE_SECONDS)->releaseAfter(self::OVERLAP_RELEASE_SECONDS),
+            app(AccountCooldownGate::class),
+            app(AccountConcurrencyFunnel::class),
         ];
     }
 
-    public function handle(UpstreamProfileClient $upstream, RefreshProfileAction $action, BackoffEngine $backoff): void
+    public function handle(UpstreamProfileClient $upstream, RefreshProfileAction $action, BackoffEngine $backoff, CooldownAccountAction $cooldown): void
     {
         $profile = Profile::query()->findOrFail($this->profile_id);
         $result = $action->execute(ActorData::system(), new RefreshProfileData($profile->id, $upstream->fetch($profile->username), $this->job?->uuid(), $this->attempts()));
@@ -101,9 +107,13 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $roll = $this->randomizer()->getInt(0, self::ROLL_MAX);
+        $delay = $backoff->execute(new BackoffInput($result->outcome, $result->prior_same_outcome_count, $result->retry_after_seconds, $this->roll()))->delay_seconds;
 
-        $this->release($backoff->execute(new BackoffInput($result->outcome, $result->prior_same_outcome_count, $result->retry_after_seconds, $roll))->delay_seconds);
+        if ($result->outcome === RefreshOutcomeEnum::RateLimited) {
+            $cooldown->execute(ActorData::system(), new CooldownAccountData($this->account_id, $delay));
+        }
+
+        $this->release($delay);
     }
 
     public function failed(?Throwable $exception): void
@@ -111,8 +121,10 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
         app(FinalizeFailedRefreshAction::class)->execute(ActorData::system(), new FinalizeFailedRefreshData($this->profile_id));
     }
 
-    private function randomizer(): Randomizer
+    public function roll(): int
     {
-        return new Randomizer($this->seed === null ? new Secure : new Mt19937($this->seed + $this->profile_id + $this->attempts()));
+        $engine = $this->seed === null ? new Secure : new Mt19937($this->seed + $this->profile_id + $this->attempts());
+
+        return new Randomizer($engine)->getInt(0, self::ROLL_MAX);
     }
 }

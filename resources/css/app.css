@@ -2,10 +2,53 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../js';
 
 @theme {
     --font-sans:
         "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
         "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
         "Noto Color Emoji";
+}
+
+@theme {
+    --color-canvas: #eef2ec;
+    --color-sheet: #f8faf6;
+    --color-rule: #c3d3c0;
+    --color-rule-strong: #7f9c7b;
+    --color-ink: #17222b;
+    --color-ink-soft: #46535c;
+    --color-ledger: #2f5d3a;
+    --color-debit: #a8261c;
+    --color-debit-wash: #f7e3df;
+    --font-ledger: ui-sans-serif, "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-ledger);
+        font-variant-numeric: tabular-nums;
+        accent-color: var(--color-ledger);
+        scrollbar-color: var(--color-rule-strong) var(--color-canvas);
+    }
+
+    ::selection {
+        background: var(--color-ledger);
+        color: var(--color-sheet);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-ledger);
+        outline-offset: 2px;
+    }
+
+    main a {
+        text-decoration: underline;
+        text-decoration-color: var(--color-rule-strong);
+        text-underline-offset: 3px;
+    }
+
+    main a:hover {
+        text-decoration-color: var(--color-ink);
+    }
 }

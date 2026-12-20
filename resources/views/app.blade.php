@@ -7,7 +7,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
         <x-inertia::head />
     </head>
-    <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+    <body class="min-h-screen bg-canvas text-ink antialiased">
         <x-inertia::app />
     </body>
 </html>

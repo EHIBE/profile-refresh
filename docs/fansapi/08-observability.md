@@ -63,3 +63,43 @@ RedactSecretsProcessor replaces matching values with the string [redacted] befor
 - last_failure_detail is built from the outcome, status and parse failure code, never from body text.
 - The JSON formatter escapes every string, so a hostile username cannot break a line or inject a fake field (18 A05).
 - T-41 seeds sentinel strings into the cookie, signing and token config, runs a full refresh cycle including a 401, and asserts none of the sentinels appears in the captured log output.
+
+
+## Follow one profile
+
+Example: madison420ivy, profile id 1, through a 429, a 500 and a recovery.
+
+1. Find the id.
+
+   ```sh
+   docker compose exec mysql mysql -usail -ppassword laravel -e "SELECT id, account_id FROM profiles WHERE username = 'madison420ivy'"
+   ```
+
+2. Read every log line for it in order.
+
+   ```sh
+   docker compose exec laravel.test grep '"profile_id":1,' storage/logs/refresh.log
+   ```
+
+3. Narrow to failures and releases.
+
+   ```sh
+   docker compose exec laravel.test grep '"profile_id":1,' storage/logs/refresh.log | grep -E 'refresh\.(released|failed|alert|cooldown_set)'
+   ```
+
+4. Follow one job across releases.
+
+   ```sh
+   docker compose exec laravel.test grep '"job_uuid":"<uuid from step 2>"' storage/logs/refresh.log
+   ```
+
+5. Confirm the stored truth.
+
+   ```sh
+   docker compose exec mysql mysql -usail -ppassword laravel -e "SELECT id, outcome, http_status, revision_seen, duration_ms, created_at FROM profile_refresh_attempts WHERE profile_id = 1 ORDER BY id"
+   ```
+
+6. In Horizon, open Monitoring, add tag profile:1 and read the job history.
+
+- Expected shape: attempt rows rate_limited, then server_error, then success with revision_seen 11. The profile row then shows likes 121000, revision 11, consecutive_failures 0.
+- sail and password are the Sail default database credentials for local Docker only (15).

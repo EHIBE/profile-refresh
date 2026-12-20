@@ -70,3 +70,31 @@ Example: likes look right but some profiles never refresh.
 - Ship behind a flag in shadow mode first: fetch and parse, record outcomes, do not write. Compare with the current source.
 - Alert on any malformed outcome from day one. Drift will happen again, the goal is to notice in minutes.
 - Mark every assumption UNVERIFIED in the adapter doc until a real response proves it.
+
+
+## Support angle
+
+### Status update wording
+
+Investigating: Some profiles are showing old or zero like counts. Your stored data before the issue is safe. We have paused refreshes while we fix this, so counts may look out of date for a while. Next update in 30 minutes.
+
+Resolved: Like counts are refreshing correctly again. Profiles that showed zero are being refreshed first. If a profile still looks wrong in 2 hours, reply with its username and we will check it by hand.
+
+### Linear bug template
+
+| Field        | Content                                                                 |
+| ------------ | ----------------------------------------------------------------------- |
+| Title        | Profiles store 0 likes after upstream format change                     |
+| Severity     | high: data loss on every refreshed profile                              |
+| Symptoms     | S-1 to S-5 from 01                                                      |
+| Repro        | php artisan test --group=legacy, T-2                                    |
+| Expected     | likes 121000 revision 11 from new_format_rev11.json                     |
+| Actual       | likes 0, handler reported success and the job completed, attempt row corrupted |
+| Evidence     | M-4 gap, attempt rows, refresh.log lines for one profile                |
+| Scope        | every profile refreshed after T0                                        |
+| Fix          | link to the PR. Rollout per 12                                          |
+| Follow-ups   | F-1 to F-6 from 11                                                      |
+
+### FAQ: why is my profile stale?
+
+Profiles refresh on a schedule. Profiles with more than 100,000 likes refresh every 24 hours, the rest every 72 hours. If the source platform is busy and asks us to slow down, we wait and try again rather than store wrong numbers. A profile that has not refreshed for longer than its schedule plus a few hours is worth reporting, with its username.

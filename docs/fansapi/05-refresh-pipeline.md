@@ -45,3 +45,22 @@ ClassifyUpstreamResponseEngine maps one ClassifyResponseInput to one UpstreamOut
 | 500 to 599, empty body included               | ServerError         | http_<status>             |
 
 - Success here means the response is valid. Whether it is applied is decided by the revision guard.
+
+
+## Revision guard
+
+One conditional UPDATE inside the transaction decides whether a valid response is applied (R-4, D-9).
+
+```sql
+UPDATE profiles
+SET likes = :likes, revision = :revision, display_name = :display_name,
+    last_attempted_at = :now, last_succeeded_at = :now, consecutive_failures = 0,
+    next_refresh_due_at = :next_due, refresh_pending_since = NULL, updated_at = :now
+WHERE id = :profile_id AND (revision IS NULL OR revision < :revision)
+```
+
+- Built with Profile::query()->whereKey()->where(closure)->update(). Bindings only, no raw SQL (RawSqlTest stays green).
+- Affected rows 1: outcome Success.
+- Affected rows 0: read the stored revision with lockForUpdate in the same transaction. Equal: outcome Duplicate. Greater: outcome Stale.
+- Duplicate and Stale never touch likes, revision, display_name or last_succeeded_at. They set last_attempted_at, next_refresh_due_at from the stored likes, and refresh_pending_since null, so the profile is not immediately due again.
+- No read-then-write path exists. Two workers racing on the same profile serialize on the row lock and the loser sees affected rows 0.

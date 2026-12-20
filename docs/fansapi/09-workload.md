@@ -34,3 +34,17 @@
 - Outside the workload the seed has no effect.
 - Validation lives in StartWorkloadRequest for HTTP and in the command for CLI. Both build StartWorkloadData. A value outside its range is a 422 or a non-zero exit with the field name (T-43, T-48).
 - One run at a time. StartWorkloadAction takes a cache lock workload:active with an expiry of timeout plus 60 s and refuses a second run while it is held.
+
+
+## Commands
+
+| Step         | Command                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Broken run   | docker compose exec laravel.test php artisan workload:run --mode=legacy                 |
+| Fixed run    | docker compose exec laravel.test php artisan workload:run --mode=fixed                  |
+| Report       | docker compose exec laravel.test php artisan workload:report --last=2                   |
+| One run      | docker compose exec laravel.test php artisan workload:report --run=<id>                 |
+
+- workload:run starts the run, then samples once per second with SampleWorkloadAction until every run profile has refresh_pending_since null or --timeout passes. It prints the run id and exits 0 when finished, 1 on timeout.
+- workload:report prints the M-1 to M-5 table for each run and, with --last=2, a side-by-side comparison. --json prints the same data as JSON for the results doc.
+- The UI trigger on /workload calls the same StartWorkloadAction (14).

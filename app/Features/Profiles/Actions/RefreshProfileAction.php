@@ -28,6 +28,7 @@ use App\Shared\Authorization\RequiresAbility;
 use App\Shared\Core\Clock;
 use App\Shared\Core\Problems\ForbiddenException;
 use App\Shared\Core\Problems\NotFoundException;
+use App\Shared\Logging\RedactSecretsProcessor;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
@@ -36,6 +37,10 @@ use Illuminate\Database\Eloquent\Builder;
 #[RequiresAbility(ProfilesAccess::REFRESH)]
 final readonly class RefreshProfileAction
 {
+    private const int EXCERPT_BYTES = 512;
+
+    private const array APPLIED_OUTCOMES = [RefreshOutcomeEnum::Success, RefreshOutcomeEnum::Duplicate, RefreshOutcomeEnum::Stale];
+
     private const int TERMINAL_RETRY_SECONDS = 3600;
 
     private const array TERMINAL_OUTCOMES = [UpstreamOutcomeEnum::Malformed, UpstreamOutcomeEnum::Permanent];
@@ -53,6 +58,7 @@ final readonly class RefreshProfileAction
         private ConnectionInterface $database,
         private Dispatcher $events,
         private Clock $clock,
+        private RedactSecretsProcessor $redactor,
         private int $body_max_bytes,
     ) {}
 
@@ -156,7 +162,7 @@ final readonly class RefreshProfileAction
     }
 
     /**
-     * Insert the append-only attempt row with the payload hash and size, never the body.
+     * Insert the append-only attempt row with the payload hash, size and a redacted excerpt, never the whole body.
      */
     private function recordAttempt(Profile $profile, RefreshProfileData $input, ?ParsedPayloadData $parsed, RefreshOutcomeEnum $outcome, CarbonImmutable $now): void
     {
@@ -170,10 +176,23 @@ final readonly class RefreshProfileAction
             'revision_seen' => $parsed?->revision,
             'payload_sha256' => hash('sha256', $input->response->body),
             'payload_bytes' => $input->response->body_bytes,
+            'payload_excerpt' => $this->excerpt($input->response, $outcome),
             'duration_ms' => $input->response->duration_ms,
             'peak_memory_bytes' => memory_get_peak_usage(true),
             'created_at' => $now,
         ]);
+    }
+
+    /**
+     * Keep the first 512 bytes of a failed body after redaction, cut on a UTF-8 boundary with invalid bytes replaced. Success, duplicate and stale keep none.
+     */
+    private function excerpt(UpstreamResponseData $response, RefreshOutcomeEnum $outcome): ?string
+    {
+        if (in_array($outcome, self::APPLIED_OUTCOMES, true) || $response->body === '') {
+            return null;
+        }
+
+        return mb_scrub(mb_strcut($this->redactor->scrubText($response->body), 0, self::EXCERPT_BYTES, 'UTF-8'), 'UTF-8');
     }
 
     /**

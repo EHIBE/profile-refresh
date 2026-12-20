@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Shared\Logging\RedactSecretsProcessor;
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -61,6 +63,7 @@ return [
         ],
 
         'single' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
@@ -68,6 +71,7 @@ return [
         ],
 
         'daily' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
@@ -76,6 +80,7 @@ return [
         ],
 
         'monthly' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
@@ -84,6 +89,7 @@ return [
         ],
 
         'slack' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
             'username' => env('LOG_SLACK_USERNAME', env('APP_NAME', 'Laravel')),
@@ -93,6 +99,7 @@ return [
         ],
 
         'papertrail' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => env('LOG_PAPERTRAIL_HANDLER', SyslogUdpHandler::class),
@@ -105,6 +112,7 @@ return [
         ],
 
         'stderr' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
@@ -116,6 +124,7 @@ return [
         ],
 
         'syslog' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'syslog',
             'level' => env('LOG_LEVEL', 'debug'),
             'facility' => env('LOG_SYSLOG_FACILITY', LOG_USER),
@@ -123,9 +132,18 @@ return [
         ],
 
         'errorlog' => [
+            'tap' => [RedactSecretsProcessor::class],
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+        ],
+
+        'refresh' => [
+            'driver' => 'single',
+            'tap' => [RedactSecretsProcessor::class],
+            'path' => storage_path('logs/refresh.log'),
+            'level' => 'info',
+            'formatter' => JsonFormatter::class,
         ],
 
         'null' => [

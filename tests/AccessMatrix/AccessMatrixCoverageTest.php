@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Home\Http\Controllers\ShowHomeController;
 use Illuminate\Support\Facades\Route;
 use Tests\AccessMatrix\AccessMatrix;
 use Tests\AccessMatrix\MatrixRow;
@@ -13,7 +14,7 @@ it('lists every action ability in the access matrix', function (): void {
     expect(ProtectedSurface::missing($required, AccessMatrix::abilities()))->toBeEmpty();
 });
 
-it('lists every authenticated route in the access matrix', function (): void {
+it('lists every authenticated or feature route in the access matrix', function (): void {
     expect(ProtectedSurface::missing(ProtectedSurface::authenticatedRouteNames(), AccessMatrix::routes()))->toBeEmpty();
 });
 
@@ -38,4 +39,11 @@ it('finds an authenticated route that is missing from the matrix', function (): 
 
     expect($names)->toContain('probe.protected.show')
         ->and(ProtectedSurface::missing($names, AccessMatrix::routes()))->toContain('probe.protected.show');
+});
+
+it('reports a feature guest route without a row', function (): void {
+    Route::get('/probe-guest', ShowHomeController::class)->name('probe.guest.show');
+    Route::getRoutes()->refreshNameLookups();
+
+    expect(ProtectedSurface::missing(ProtectedSurface::authenticatedRouteNames(), AccessMatrix::routes()))->toBe(['probe.guest.show']);
 });

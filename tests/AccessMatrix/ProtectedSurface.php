@@ -52,7 +52,7 @@ final class ProtectedSurface
         foreach (RouteFacade::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
-            if ($name !== null && self::requiresAuthentication($route)) {
+            if ($name !== null && (self::requiresAuthentication($route) || str_starts_with($route->getControllerClass() ?? '', 'App\\Features\\'))) {
                 $names[] = $name;
             }
         }

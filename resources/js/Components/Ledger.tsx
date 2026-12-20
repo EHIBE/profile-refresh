@@ -2,16 +2,18 @@ import { Link } from "@inertiajs/react";
 import type { ReactNode } from "react";
 
 const tabs = [
-    { href: "/profiles", label: "Profiles" },
-    { href: "/workload", label: "Workload" },
+    { href: "/profiles", label: "Profiles", hint: "what each profile holds" },
+    { href: "/workload", label: "Workload", hint: "legacy vs fixed, measured" },
 ];
 
 export function LedgerShell({
     title,
+    intro,
     active,
     children,
 }: {
     title: string;
+    intro: ReactNode;
     active: string;
     children: ReactNode;
 }) {
@@ -24,7 +26,7 @@ export function LedgerShell({
                 >
                     FansAPI
                     <span className="ml-2 text-sm font-normal text-ink-soft">
-                        refresh ledger
+                        profile refresh ledger
                     </span>
                 </Link>
                 <nav aria-label="Sections" className="flex gap-5 text-sm">
@@ -38,14 +40,20 @@ export function LedgerShell({
                             className="py-1 text-ink-soft hover:text-ink aria-[current=page]:border-b-2 aria-[current=page]:border-ledger aria-[current=page]:text-ink"
                         >
                             {tab.label}
+                            <span className="ml-1.5 hidden text-xs text-ink-soft lg:inline">
+                                {tab.hint}
+                            </span>
                         </Link>
                     ))}
                 </nav>
             </header>
             <main>
-                <h1 className="mt-10 mb-6 text-2xl font-semibold tracking-tight text-balance">
+                <h1 className="mt-10 mb-3 text-2xl font-semibold tracking-tight text-balance">
                     {title}
                 </h1>
+                <p className="mb-8 max-w-3xl leading-relaxed text-pretty text-ink-soft">
+                    {intro}
+                </p>
                 {children}
             </main>
         </div>
@@ -127,5 +135,49 @@ export function OutcomeStamp({ outcome }: { outcome: string }) {
 
     return (
         <span className={`${stamp} ${tone}`}>{outcome.replace("_", " ")}</span>
+    );
+}
+
+export const statusMeaning: Record<string, string> = {
+    fresh: "Last refresh succeeded and the next one is not due yet.",
+    stale: "Never refreshed, or the next refresh is overdue.",
+    failing: "The latest attempts failed. Stored likes are kept, not zeroed.",
+};
+
+export const outcomeMeaning: Record<string, string> = {
+    success: "Newer revision stored.",
+    duplicate: "Same revision as stored. Nothing to change.",
+    stale: "Older revision. The revision guard refused to write it.",
+    rate_limited:
+        "Upstream said 429. The account cools down, the job retries later.",
+    server_error: "Upstream 5xx. Retried with backoff.",
+    timeout: "Upstream too slow. Retried with backoff.",
+    malformed: "Payload unreadable. Failed at once and alerted, no retry.",
+    permanent: "Upstream says the profile is gone. No retry.",
+    cooldown_skipped: "Account cooling down. Upstream not called.",
+    corrupted: "Legacy handler wrote a wrong value. The incident.",
+};
+
+export function Legend({
+    title,
+    items,
+}: {
+    title: string;
+    items: [ReactNode, string][];
+}) {
+    return (
+        <section aria-label={title} className="mb-8">
+            <h2 className="mb-2 text-xs font-semibold text-ink-soft">
+                {title}
+            </h2>
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                {items.map(([term, meaning], index) => (
+                    <div key={index} className="flex items-baseline gap-2">
+                        <dt className="shrink-0">{term}</dt>
+                        <dd className="text-ink-soft">{meaning}</dd>
+                    </div>
+                ))}
+            </dl>
+        </section>
     );
 }

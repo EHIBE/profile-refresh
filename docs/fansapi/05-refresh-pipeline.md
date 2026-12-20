@@ -6,27 +6,26 @@
 
 ## Parser rules
 
-ParseProfilePayloadEngine runs only for a 2xx status. Rules run in this order. The first failing rule wins and nothing is written (R-3).
+ParseProfilePayloadEngine runs only for a 2xx status. Its input is ParsePayloadInput: body, body_bytes, truncated, requested_username and max_bytes (65536, D-7). Rules run in this order. The first failing rule wins and nothing is written (R-3).
 
-| Order | Rule                                                                                | ParseFailureEnum value  |
-| ----- | ----------------------------------------------------------------------------------- | ----------------------- |
-| 1     | body_bytes above 65536 (D-7) or truncated                                           | body_too_large          |
-| 2     | json_decode with JSON_THROW_ON_ERROR, depth 16, fails. Empty body included          | not_json                |
-| 3     | decoded value is not a JSON object (list, string, number, boolean, null)            | not_object              |
-| 4     | username at top level or profile.username differs from the requested username       | username_mismatch       |
-| 5     | likes absent at both top level and profile.likes. A null value counts as absent     | likes_missing           |
-| 6     | a present likes value is not a PHP int after decoding (float, numeric string, boolean, integer past int64) | likes_not_integer |
-| 7     | a present likes value is below 0                                                    | likes_negative          |
-| 8     | likes present at both locations with different values                               | likes_conflict          |
-| 9     | revision absent or null at the top level                                            | revision_missing        |
-| 10    | revision is not a PHP int after decoding                                            | revision_not_integer    |
-| 11    | revision is 0 or below                                                              | revision_not_positive   |
+| Order | Rule                                                                                                        | ParseFailureEnum value |
+| ----- | ----------------------------------------------------------------------------------------------------------- | ---------------------- |
+| 1     | body_bytes above max_bytes or truncated                                                                     | body_too_large         |
+| 2     | json_decode with JSON_THROW_ON_ERROR, depth 16, fails. Empty body included                                  | not_json               |
+| 3     | decoded value is not a JSON object (list, string, number, boolean, null)                                    | not_object             |
+| 4     | username at top level or profile.username differs from requested_username                                  | username_mismatch      |
+| 5     | likes absent at both top level and profile.likes. A null value counts as absent                             | likes_missing          |
+| 6     | a present likes value is not a PHP int after decoding (float, numeric string, boolean, integer past int64)  | likes_not_integer      |
+| 7     | a present likes value is below 0                                                                            | likes_negative         |
+| 8     | likes present at both locations with different values                                                       | likes_conflict         |
+| 9     | revision absent or null at the top level                                                                    | revision_missing       |
+| 10    | revision is not a PHP int after decoding                                                                    | revision_not_integer   |
+| 11    | revision is 0 or below                                                                                      | revision_not_positive  |
 
 - Accepted: likes at top level only, at profile.likes only, or at both with equal values. 0 is accepted.
 - name is optional. A string up to 255 characters is kept as display_name. Any other value becomes null and is not a failure.
 - The engine decodes once and returns ParsedPayloadData holding only username, display_name, likes and revision. The decoded array is not returned or stored (D-32).
-- A 3xx never reaches the parser. ClassifyUpstreamResponseEngine maps it to Malformed with code redirect_refused.
-
+- A 3xx never reaches the parser. ClassifyUpstreamResponseEngine maps it to Malformed with redirect_refused.
 
 ## Outcome classification
 

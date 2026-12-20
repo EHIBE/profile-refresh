@@ -99,3 +99,28 @@
 - Scope: the workload_runs and workload_samples migrations, WorkloadRun, WorkloadSample and their factories, workload.run on WorkloadAccess, StartWorkloadAction, SampleWorkloadAction, SampleWorkloadJob, BuildWorkloadReportAction, WorkloadDisabledException, WorkloadAlreadyRunningException, Contracts/RefreshMetricsQuery with EloquentRefreshMetricsQuery, RunWorkloadCommand, WorkloadReportCommand, StartWorkloadData, WorkloadReportData, Queue::after completed counter, RequestSending upstream call counter, config/workload.php.
 - Docs: 09, 08 Metrics.
 - Planned commits: T-42, T-43, T-67, T-79, T-80 first, then each migration, model and factory, each class, the counters, the config.
+
+
+## PRF-12 Inertia UI
+
+- Scope: approve and install the packages in 14 Packages to approve. App\Shared\Http\Middleware\HandleInertiaRequests, resources/views/app.blade.php, resources/js/app.tsx, three pages, StatusBadge, AttemptTimeline, resources/js/types/fansapi.ts, ListProfilesController, ShowProfileController, ShowWorkloadController, StartWorkloadController, ListProfilesAction, ShowProfileAction, ShowWorkloadAction, ListProfilesRequest, StartWorkloadRequest, ProfileListQuery, ProfileDetailQuery, Scout Searchable on Profile, profiles.view and workload.view abilities, prf-workload and prf-pages limiters, AccessMatrix rows and the ProtectedSurface change for guest routes, guideline changes from 14 (needs approval).
+- Docs: 14, 02 Routes, 18 A01 and A07.
+- Planned commits: T-44 to T-50, T-56, T-60, T-68, T-69, T-72, T-73 first, then one package per commit, each class, each page, each guideline edit.
+
+## PRF-13 Browser tests
+
+- Scope: tests/Browser/ProfilesIndexPageTest.php, ProfileDetailPageTest.php, WorkloadPageTest.php, the dangerouslySetInnerHTML grep check.
+- Docs: 14 Browser tests, 10 Browser.
+- Planned commits: one per test file, the grep check.
+
+## PRF-14 Results and README fill
+
+- Scope: run the legacy and fixed workloads with defaults, fill 09 Results, 11 Impact and Results, README before and after, time spent from git log timestamps, AI.md incorrect suggestions from real events only, run T-63 by hand.
+- Docs: 09, 11, README.md, AI.md.
+- Planned commits: one per filled table.
+
+## PRF-15 Submission zip
+
+- Scope: 19 checklist, composer audit, npm audit --omit=dev, the git archive command, the final verification.
+- Docs: 19.
+- Planned commits: none unless the checklist finds a fix. The zip is not committed.

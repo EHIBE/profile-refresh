@@ -180,14 +180,17 @@ sequenceDiagram
     participant B as Browser
     participant C as ListProfilesController
     participant R as ListProfilesRequest
-    participant A as ProfilesAuthorizer
+    participant A as ListProfilesAction
+    participant Z as ProfilesAuthorizer
     participant Q as ProfileListQuery
     B->>C: GET /profiles?q=madison
     C->>R: validate, toData()
-    C->>A: authorize profiles.view
-    A-->>C: allowed or ForbiddenException
-    C->>Q: execute(search data)
-    Q-->>C: list of ProfileListItemData
+    C->>A: execute(actor, ListProfilesData)
+    A->>Z: authorize profiles.view
+    Z-->>A: allowed or ForbiddenException
+    A->>Q: execute(search data)
+    Q-->>A: ProfileListPageData
+    A-->>C: ProfileListPageData
     C-->>B: Inertia Profiles/Index props
 ```
 
@@ -202,9 +205,9 @@ sequenceDiagram
     participant U as UpstreamProfileClient
     participant RA as RefreshProfileAction
     participant DB as MySQL
-    S->>CL: execute(system actor)
-    CL->>DB: UPDATE profiles SET refresh_pending_since WHERE unclaimed and due
-    CL->>J: dispatch per claimed id
+    S->>CL: execute(system actor, ClaimProfilesData)
+    CL->>DB: per id, transaction: UPDATE profiles SET refresh_pending_since WHERE unclaimed and due
+    CL->>J: dispatch after commit per claimed id, payload holds handler, seed, request_id
     J->>MW: RefreshLogContext, WithoutOverlapping, AccountCooldownGate, AccountConcurrencyFunnel
     MW->>U: fetch(username)
     U-->>MW: UpstreamResponseData

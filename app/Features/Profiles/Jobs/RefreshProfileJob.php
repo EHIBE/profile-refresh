@@ -17,7 +17,9 @@ use App\Features\Profiles\Exceptions\RetryBudgetExhaustedException;
 use App\Features\Profiles\Models\Profile;
 use App\Features\Profiles\Support\AccountConcurrencyFunnel;
 use App\Features\Profiles\Support\AccountCooldownGate;
+use App\Features\Profiles\Support\RefreshLogContext;
 use App\Features\Upstream\Contracts\UpstreamProfileClient;
+use App\Features\Upstream\Enums\FailureCodeEnum;
 use App\Shared\Authorization\ActorData;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -43,6 +45,8 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
     private const int OVERLAP_EXPIRE_SECONDS = 30;
 
     private const int OVERLAP_RELEASE_SECONDS = 5;
+
+    private const array TERMINAL_OUTCOMES = [RefreshOutcomeEnum::Malformed, RefreshOutcomeEnum::Permanent];
 
     private const array RETRIED_OUTCOMES = [RefreshOutcomeEnum::RateLimited, RefreshOutcomeEnum::ServerError, RefreshOutcomeEnum::Timeout];
 
@@ -86,16 +90,33 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
     public function middleware(): array
     {
         return [
+            app(RefreshLogContext::class),
             new WithoutOverlapping((string) $this->profile_id)->expireAfter(self::OVERLAP_EXPIRE_SECONDS)->releaseAfter(self::OVERLAP_RELEASE_SECONDS),
             app(AccountCooldownGate::class),
             app(AccountConcurrencyFunnel::class),
         ];
     }
 
-    public function handle(UpstreamProfileClient $upstream, RefreshProfileAction $action, BackoffEngine $backoff, CooldownAccountAction $cooldown): void
+    public function handle(UpstreamProfileClient $upstream, RefreshProfileAction $action, BackoffEngine $backoff, CooldownAccountAction $cooldown, RefreshLogContext $log): void
     {
         $profile = Profile::query()->findOrFail($this->profile_id);
-        $result = $action->execute(ActorData::system(), new RefreshProfileData($profile->id, $upstream->fetch($profile->username), $this->job?->uuid(), $this->attempts()));
+        $response = $upstream->fetch($profile->username);
+        $result = $action->execute(ActorData::system(), new RefreshProfileData($profile->id, $response, $this->job?->uuid(), $this->attempts()));
+
+        $log->share([
+            'outcome' => $result->outcome->value,
+            'http_status' => $response->status,
+            'duration_ms' => $response->duration_ms,
+            'revision_seen' => $result->revision_seen,
+            'peak_memory_bytes' => memory_get_peak_usage(true),
+        ]);
+        $log->info('refresh.attempt', ['failure_code' => $result->failure_code, 'payload_bytes' => $response->body_bytes]);
+
+        if (in_array($result->outcome, self::TERMINAL_OUTCOMES, true)) {
+            $log->warning('refresh.failed', ['failure_code' => $result->failure_code]);
+
+            return;
+        }
 
         if (! in_array($result->outcome, self::RETRIED_OUTCOMES, true)) {
             return;
@@ -111,14 +132,20 @@ final class RefreshProfileJob implements ShouldBeUnique, ShouldQueue
 
         if ($result->outcome === RefreshOutcomeEnum::RateLimited) {
             $cooldown->execute(ActorData::system(), new CooldownAccountData($this->account_id, $delay));
+            $log->warning('refresh.cooldown_set', ['cooldown_seconds' => $delay]);
         }
 
         $this->release($delay);
+        $log->info('refresh.released', ['delay_seconds' => $delay, 'reason' => $result->outcome->value]);
     }
 
     public function failed(?Throwable $exception): void
     {
         app(FinalizeFailedRefreshAction::class)->execute(ActorData::system(), new FinalizeFailedRefreshData($this->profile_id));
+
+        $log = app(RefreshLogContext::class);
+        $log->begin($this);
+        $log->warning('refresh.failed', ['failure_code' => FailureCodeEnum::RetryExhausted->value]);
     }
 
     public function roll(): int

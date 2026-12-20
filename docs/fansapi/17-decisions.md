@@ -72,3 +72,22 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-36 | Handler, seed and request_id travel in the job payload. Each job seeds its own Randomizer from seed plus profile id plus attempt | Horizon workers are separate processes, so command-time config never reaches them | a global config switch | a workload run touches only its own accounts. Determinism holds on the sync queue only | Queues, Creating Jobs |
 | D-37 | Every published port bound to 127.0.0.1, Redis unpublished with requirepass | Sail defaults bind all interfaces with known passwords | Sail defaults | nothing reachable from the LAN. Host tools reach MySQL on localhost only | 18 A02 |
 | D-38 | ActorKindEnum on ActorData with User, System, Guest. Policies decide on the kind, never on a null user id | guest must never be mistaken for system | guest as a null user | one shared kernel change, needs approval | 18 A01 |
+
+
+## Risks
+
+| ID   | Risk | Impact | Mitigation |
+| ---- | ---- | ------ | ---------- |
+| K-1  | Pest on MySQL needs Docker or a MySQL server for every test run, the pre-push hook and ci:check | slower feedback, hook fails when Docker is down | README says start Docker first. CI has a MySQL service |
+| K-2  | Real OnlyFans API details are unknown | adapter may not work as written | everything marked UNVERIFIED, disabled by default |
+| K-3  | A release still costs a worker slot briefly | throughput loss under a 429 storm | release delay equals the remaining cooldown |
+| K-4  | Lock expiry under clock skew or a long stall | overlap still possible | revision guard makes it harmless |
+| K-5  | Queue::fake hides uniqueness bugs | false confidence | T-27 uses the database queue |
+| K-6  | Platform terms forbid automated access | legal | compliance rules in 04, adapter off |
+| K-7  | Sail 1.72.0 may lack a PHP 8.5 runtime | docker build fails | copy the newest runtime and set the PHP version |
+| K-8  | Playwright Chromium inside the image adds size and build time | slow first up | install only Chromium with its deps |
+| K-9  | retryUntil 900 s can expire during a long 429 period | profile stays stale until the next schedule | claim released, next due plus 3600 s, alert on exhaustion |
+| K-10 | Cache funnel instead of Redis::funnel | behaviour drift from the prompt | same documented semantics, T-37 |
+| K-11 | Local workload proves nothing at 50M per day | wrong capacity claims | 13 states it and names the load test |
+| K-12 | testing% grant pattern for parallel databases | parallel suite fails to create databases | PRF-1 verifies before anything else |
+| K-13 | TypeScript 7 toolchain compatibility | build or Prettier fails | pin 5.x if PRF-12 checks fail |

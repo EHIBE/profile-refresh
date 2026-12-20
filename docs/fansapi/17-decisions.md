@@ -77,6 +77,11 @@ Citations name the search-docs topic as Package, Page, Section. UNVERIFIED marks
 | D-41 | The fake upstream route drops the web middleware group | every fetch would start a session and write a session row in Docker | keep web middleware | the fake is stateless JSON, no cookies or CSRF | 04 Fake upstream |
 | D-42 | The username pattern lives on UpstreamProfileClient and Profiles re-exports it on RegisterProfileData | the Workload fake route needs it without a Workload to Upstream edge | a third copy | one definition, D-35 | 02 Slices |
 | D-43 | Cache code uses the configured default store, redis in Docker and array in tests | a hardcoded redis store breaks the host suite | Cache::store('redis') | same code everywhere, locks still atomic on redis | Cache |
+| D-44 | RefreshProfileJob draws its jitter roll from a Randomizer it builds itself: Mt19937 seeded by seed plus profile id plus attempt, else Secure | the job is serialized, so an injected Randomizer would not survive the queue | container-bound Randomizer | workload runs replay byte for byte, production rolls stay unpredictable | 06 |
+| D-45 | Retry counters count attempt rows by profile and job uuid, and inline runs without a uuid count together | attempts() resets on a new dispatch, the rows do not | a cache counter | the budget survives a worker crash and is auditable | 06, T-36 |
+| D-46 | The legacy job fetches before it calls its Action, the same as the fixed job | a fetch inside the Action would put network time inside the transaction | fetch in the Action | both paths keep transactions short and take the same client | 05 |
+| D-47 | RedactSecretsProcessor is attached as a channel tap and redacts credential values plus their cookie parts of 8 or more characters | single and daily channels ignore the processors key, and a sentinel inside a cookie string must not leak | processors key, full-value match only | one class covers every channel, the stack inherits it | 08, T-41 |
+| D-48 | payload_excerpt is the redacted body cut to 512 bytes on a UTF-8 boundary with invalid bytes scrubbed, on failure outcomes only | a non UTF-8 body made MySQL reject the insert and roll back the refresh | raw cut | hostile bytes never fail a refresh, successes keep no excerpt | 03, 08 |
 
 
 ## Risks

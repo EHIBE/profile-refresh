@@ -6,15 +6,16 @@
 
 ## Scenarios
 
-| Account               | Profiles             | Upstream behaviour                                                         |
-| --------------------- | -------------------- | -------------------------------------------------------------------------- |
-| busy (synthetic)      | N, named busy-r{run}-{n} | 429 with no Retry-After for the first W seconds of the run, then valid new format |
-| calm (synthetic)      | M, named calm-r{run}-{n} | always valid new format                                               |
+| Account          | Profiles                 | Upstream behaviour                                                                 |
+| ---------------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| busy (synthetic) | N, named busy-r{run}-{n} | 429 with no Retry-After for the first W seconds of the run, then valid new format |
+| calm (synthetic) | M, named calm-r{run}-{n} | always valid new format                                                            |
 
-- Both accounts are created fresh per run so runs never share rows. Names carry the run id.
-- All N busy jobs and all M calm jobs are claimed and dispatched in one burst at run start, busy first, so calm jobs queue behind the busy burst. That ordering is what exposes S-4.
+- StartWorkloadAction refuses with WorkloadDisabledException unless app.env is local or testing and upstream.driver is fake, for every actor including system. No synthetic load ever reaches a real platform (T-67).
+- Both accounts are created fresh per run through the Profiles CreateCustomerAccountAction and RegisterProfileAction, so runs never share rows and Workload never writes a Profiles table directly. Names carry the run id.
+- All N busy jobs and all M calm jobs are claimed and dispatched in one burst at run start through ClaimDueProfilesAction with the two run account ids, busy first, so calm jobs queue behind the busy burst. That ordering is what exposes S-4.
+- The run mode applies to those two accounts only. Every other profile keeps the configured handler, so a legacy run can never put real profiles on the broken path (T-67).
 - Every response body comes from FakeProfileEngine with the run seed, so the expected likes per profile are known in advance (M-5).
-
 
 ## Parameters
 

@@ -32,12 +32,14 @@ function runLegacyRefresh(Profile $profile): int
 it('stores the legacy likes for every upstream answer and still completes', function (Factory $responses, ?int $likes, ?int $revision): void {
     $profile = Profile::factory()->neverSucceeded()->pending()->create(['username' => 'madison420ivy']);
 
-    expect(runLegacyRefresh($profile))->toBe(1)
-        ->and($profile->refresh())
-        ->likes->toBe($likes)
-        ->revision->toBe($revision)
-        ->refresh_pending_since->toBeNull()
-        ->last_succeeded_at->not->toBeNull();
+    expect(runLegacyRefresh($profile))->toBe(1);
+
+    $profile->refresh();
+
+    expect($profile->likes)->toBe($likes)
+        ->and($profile->revision)->toBe($revision)
+        ->and($profile->refresh_pending_since)->toBeNull()
+        ->and($profile->last_succeeded_at)->not->toBeNull();
 })->with([
     'stores old format likes and reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('old_format_rev10.json'))]), 120000, 10],
     'stores zero for the new format and still reports success' => [fn (): Factory => Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('new_format_rev11.json'))]), 0, 11],
@@ -57,8 +59,10 @@ it('lets revision 10 overwrite revision 11', function (): void {
     Http::fake(['laravel.test/*' => Http::response(UpstreamFixtures::body('old_format_rev10.json'))]);
     $profile = Profile::factory()->succeeded(121000, 11)->create(['username' => 'madison420ivy']);
 
-    expect(runLegacyRefresh($profile))->toBe(1)
-        ->and($profile->refresh())
-        ->likes->toBe(120000)
-        ->revision->toBe(10);
+    expect(runLegacyRefresh($profile))->toBe(1);
+
+    $profile->refresh();
+
+    expect($profile->likes)->toBe(120000)
+        ->and($profile->revision)->toBe(10);
 });

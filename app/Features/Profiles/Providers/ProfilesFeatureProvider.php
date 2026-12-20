@@ -6,6 +6,7 @@ namespace App\Features\Profiles\Providers;
 
 use App\Features\Profiles\Actions\LegacyRefreshProfileAction;
 use App\Features\Profiles\Actions\RefreshProfileAction;
+use App\Features\Profiles\Console\CooldownAccountCommand;
 use App\Features\Profiles\Policies\ProfilesAccess;
 use App\Features\Profiles\Policies\ProfilesPolicy;
 use App\Shared\Authorization\ActorData;
@@ -26,6 +27,8 @@ final class ProfilesFeatureProvider extends ServiceProvider
 
     public function boot(Gate $gate): void
     {
+        $this->commands([CooldownAccountCommand::class]);
+
         $gate->define(ProfilesAccess::REFRESH, fn (?Authenticatable $user, ActorData $actor): bool => $this->app->make(ProfilesPolicy::class)->refresh($user, $actor));
         $gate->define(ProfilesAccess::MANAGE, fn (?Authenticatable $user, ActorData $actor): bool => $this->app->make(ProfilesPolicy::class)->manage($user, $actor));
     }

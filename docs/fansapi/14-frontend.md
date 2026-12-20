@@ -91,3 +91,35 @@ ProfileStatusEnum, computed in ProfileListQuery from the Clock, never in the bro
 - Local dev with npm run dev needs script-src and connect-src for the Vite dev server origin, including ws. Those origins are added only when app.env is local, never because a public/hot file exists (T-68). Production serves built assets from self.
 - No inline style attributes in components, so style-src needs no unsafe-inline.
 - Inertia sends X-XSRF-TOKEN from the XSRF-TOKEN cookie on every non-GET request, and the web middleware checks it (search-docs: Csrf, X-XSRF-TOKEN). T-50 pins the 419.
+
+
+## Packages to approve
+
+All need approval before PRF-12. Versions from 00 Resolved versions.
+
+| Package                    | Side     | Reason                                    |
+| -------------------------- | -------- | ----------------------------------------- |
+| inertiajs/inertia-laravel  | composer | server adapter, assertInertia             |
+| @inertiajs/react           | npm      | client adapter, usePoll, useForm          |
+| @inertiajs/vite            | npm      | Inertia Vite plugin. UNVERIFIED whether it is required with laravel-vite-plugin. Skip it if the install docs do not need it |
+| react, react-dom           | npm      | UI                                        |
+| @vitejs/plugin-react       | npm      | JSX transform in Vite                     |
+| typescript                 | npm      | type checking                             |
+| @types/react, @types/react-dom | npm  | React types                               |
+
+- K-13: TypeScript 7 is the native compiler line. Its compatibility with the Vite, React and Prettier toolchain is UNVERIFIED. PRF-12 runs tsc --noEmit and npm run build before committing the install. If either fails, pin the newest 5.x and record it in 17.
+
+## Guideline changes
+
+Needs approval. PRF-12 edits .ai/guidelines/*.md and runs php artisan boost:update --no-interaction only after approval. CLAUDE.md is never hand-edited.
+
+| File                         | Rule today                                           | Rule after                                                                 |
+| ---------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| .ai/guidelines/architecture.md | Presentation: Blade views in the feature Views folder | Presentation: Inertia pages in resources/js/Pages/<Feature>/, Blade only for the root view and legacy pages |
+| .ai/guidelines/architecture.md | Entry point returns a view, redirect, or resource    | adds Inertia::render responses                                             |
+| .ai/guidelines/testing.md    | Every Blade page: a Pest browser test                | Every page, Blade or Inertia: a Pest browser test                          |
+| .ai/guidelines/testing.md    | Real Actions, models, and SQLite otherwise           | Real Actions, models, and MySQL otherwise (D-29, owned by PRF-1)           |
+
+## Browser tests
+
+T-53 to T-55 in 10. Each runs at desktop size and at a 375 by 812 mobile viewport and asserts assertNoJavaScriptErrors and assertNoConsoleLogs.

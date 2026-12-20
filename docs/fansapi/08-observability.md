@@ -50,19 +50,19 @@ Every line on the refresh channel carries these context keys. A missing value is
 
 ## Redaction
 
-RedactSecretsProcessor replaces matching values with the string [redacted] before the formatter runs.
+RedactSecretsProcessor is attached to every log channel, not only refresh. It replaces matching values with the string [redacted] before the formatter runs.
 
-| Match                                   | Applies to               |
-| --------------------------------------- | ------------------------ |
-| header names Authorization, Cookie, Set-Cookie, Proxy-Authorization | any headers array in context |
+| Match                                                                                                   | Applies to                     |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| header names Authorization, Cookie, Set-Cookie, Proxy-Authorization                                     | any headers array in context   |
 | context keys containing token, secret, password, signature, session, cookie, authorization (case-insensitive) | context and extra at any depth |
-| values equal to any configured upstream.onlyfans credential | every string in context |
+| any substring equal to a configured upstream.onlyfans credential of 8 or more characters                | message, context and extra     |
 
 - Raw upstream bodies are never logged. Lines carry payload_sha256 and payload_bytes only. The redacted 512 byte excerpt lives in profile_refresh_attempts, not in logs (D-23).
-- last_failure_detail is built from the outcome, status and parse failure code, never from body text.
+- last_failure_detail is built from the outcome, status and failure code, never from body text.
+- The upstream clients never call throw(), and their exceptions carry no URL, headers or body (04 Client contract). The Docker php.ini sets zend.exception_ignore_args On, so stack traces in the default channel, failed_jobs.exception and Horizon hold no argument values.
 - The JSON formatter escapes every string, so a hostile username cannot break a line or inject a fake field (18 A05).
-- T-41 seeds sentinel strings into the cookie, signing and token config, runs a full refresh cycle including a 401, and asserts none of the sentinels appears in the captured log output.
-
+- T-41 seeds sentinel strings into the cookie, signing and token config, embeds them inside longer strings, runs a full refresh cycle including a 401, an unexpected exception and a failed job, and asserts none of the sentinels appears in the refresh log, the default log or failed_jobs.exception.
 
 ## Follow one profile
 

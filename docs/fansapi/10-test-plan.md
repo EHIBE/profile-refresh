@@ -101,3 +101,21 @@ Path app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php. S
 | T-24 | refuses a user actor                                       | dataset refused_actors: ActorData::user(1) for RefreshProfileAction and ClaimDueProfilesAction | ForbiddenException through Tests\Support\Thrown, no write | R-4 |
 
 - T-20 also asserts ProfileRefreshFailed is dispatched after commit with Event::fake([ProfileRefreshFailed::class]).
+
+
+## Duplicates
+
+| ID   | Path                                                                   | it()                                              | Expected                                               | R-  |
+| ---- | ---------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------ | --- |
+| T-25 | app/Features/Profiles/Tests/Feature/Actions/RegisterProfileActionTest.php | registers the same username twice as one row   | one profiles row, same id returned twice               | R-5 |
+| T-26 | same file                                                              | returns the existing row on a unique violation    | pre-existing Madison420Ivy row, register madison420ivy returns that id, no exception | R-5 |
+| T-27 | app/Features/Profiles/Tests/Feature/Jobs/RefreshProfileJobUniquenessTest.php | queues one job when dispatched twice        | database queue connection, two dispatches, one jobs row | R-5 |
+
+## Scheduling
+
+| ID   | Path                                                                   | it()                                              | Dataset or input                                    | Expected                       | R-  |
+| ---- | ---------------------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------- | ------------------------------ | --- |
+| T-28 | app/Features/Profiles/Tests/Unit/RefreshIntervalEngineTest.php         | picks the interval from likes                     | dataset intervals: 100001 gives 86400, 100000 gives 259200, 0 gives 259200, null gives due now | as listed | R-7 |
+| T-29 | app/Features/Profiles/Tests/Feature/Actions/ClaimDueProfilesActionTest.php | dispatches only due unclaimed profiles        | one due, one pending, one not due                   | one job, for the due profile   | R-8 |
+| T-30 | same file                                                              | dispatches nothing on a second run                | run twice with no time change                       | second run claims 0, dispatches 0 | R-8 |
+| T-31 | same file                                                              | reclaims a stale claim after 1800 seconds         | pending since now minus 1800 and minus 1799         | only the 1800 s claim is reclaimed | R-8 |

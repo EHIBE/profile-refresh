@@ -83,3 +83,19 @@ Invariants asserted by T-38 for every supervisor in every Horizon environment:
 | I-4          | retry_after expires while the first worker still runs. A second worker reserves the same job. Double processing |
 | I-5          | the overlap lock expires mid-job and a second copy for the same profile starts                          |
 | I-6          | the unique lock lapses while releases are still pending and the scheduler can queue a second copy        |
+
+
+## Double processing defence
+
+| Layer | Mechanism                                                        | Stops                                              | Leaks when                              |
+| ----- | ---------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------- |
+| 1     | Timeout chain I-1 to I-6                                         | reservation expiry while a worker runs             | a worker stalls past retry_after, clock jumps |
+| 2     | refresh_pending_since claim (07)                                 | the scheduler claiming a profile twice             | a stale claim is reclaimed after 1800 s while the old job lives |
+| 3     | ShouldBeUnique, uniqueId profile id, uniqueVia redis store, uniqueFor 1200 | two queued copies of one profile             | the lock expires or Redis loses it      |
+| 4     | WithoutOverlapping keyed by profile id, expireAfter 30, releaseAfter 5 | two running copies of one profile            | the lock expires under a long stall     |
+| 5     | Revision guard (05)                                              | older or equal data overwriting newer data         | never, it is a database predicate      |
+
+- Layers 1 to 4 reduce overlap. None of them is a guarantee, because every lock has an expiry and a lost ack re-delivers a finished job.
+- Layer 5 makes the remaining overlap harmless. A second run of the same response records duplicate and changes nothing (T-39).
+- search-docs: Queues, Unique Jobs. The unique lock is released when the job completes or fails all retries, and all servers must share one cache server.
+- Queue::fake hides uniqueness bugs because it bypasses the lock. T-27 dispatches twice on the database queue connection with the array cache store and asserts one row in the jobs table, never Queue::fake (18 Always).

@@ -186,14 +186,14 @@ Paths in tests/Browser. Each asserts assertNoJavaScriptErrors, assertNoConsoleLo
 
 ## Access, architecture, upstream client, search
 
-| ID   | Path                                                                  | it() or check                                              | Expected                                                         | R-   |
-| ---- | --------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ---- |
-| T-56 | tests/AccessMatrix/AccessMatrix.php rows                              | one row per new ability and route                          | profiles.view, profiles.refresh, workload.view, workload.run and every route in 02 Routes covered, AccessMatrixCoverageTest green | R-20 |
-| T-57 | tests/Architecture                                                    | FeatureMap edges, providers listed, conventions            | StructureTest, FeatureIsolationTest, ConventionTest, RawSqlTest green with the 02 edges | R-20 |
-| T-58 | app/Features/Upstream/Tests/Feature/HttpUpstreamProfileClientTest.php | refuses unsafe requests and sets timeouts                  | dataset unsafe: host not allowlisted, username ../x, username with space, 302 response. Exceptions or Malformed as 04. assertSent shows connect 3 and total 10 | R-22 |
-| T-59 | app/Features/Upstream/Tests/Feature/OnlyFansProfileClientTest.php     | refuses to run while disabled                              | UpstreamDisabledException, Http::assertNothingSent               | R-22 |
-| T-60 | app/Features/Profiles/Tests/Feature/Queries/ProfileListQueryTest.php  | searches username and display name only                    | toSearchableArray keys exactly username, display_name. Search by likes value returns nothing | R-19 |
-| T-63 | manual, 09 Chaos script                                               | recovers after Horizon is killed mid-burst                 | no profile holds an older revision, duplicates recorded          | R-11 |
+| ID   | Path                                                                  | it() or check                                   | Expected                                                         | R-   |
+| ---- | --------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------- | ---- |
+| T-56 | tests/AccessMatrix/AccessMatrix.php rows and AccessMatrixCoverageTest | one row per new ability and per feature route   | ProtectedSurface counts every named route registered by an app/Features provider, whatever its middleware. ACTORS gains system. Rows state allowed actors for local and non-local. A probe guest route named probe.guest.show without a row is reported missing | R-20 |
+| T-57 | tests/Architecture                                                    | FeatureMap edges, providers listed, conventions | StructureTest, FeatureIsolationTest, ConventionTest, RawSqlTest green with the 02 edges | R-20 |
+| T-58 | app/Features/Upstream/Tests/Feature/HttpUpstreamProfileClientTest.php | refuses unsafe requests and sets timeouts       | dataset unsafe: host not allowlisted, username ../x, username with a space, ., .., a..b, -a, abc with a trailing newline, 302 response. InvalidUsernameException or UpstreamHostNotAllowedException with Http::assertNothingSent, or Malformed for the 302. assertSent shows connect 3 and total 10 | R-22 |
+| T-59 | app/Features/Upstream/Tests/Feature/OnlyFansProfileClientTest.php     | refuses to run while disabled or off the guard  | disabled: UpstreamDisabledException. Enabled with an http or unlisted base URL: UpstreamHostNotAllowedException. Both with Http::assertNothingSent | R-22 |
+| T-60 | app/Features/Profiles/Tests/Feature/Queries/ProfileListQueryTest.php  | searches username and display name only         | toSearchableArray keys exactly username, display_name. Search by likes value returns nothing | R-19 |
+| T-63 | docs/fansapi/09-workload.md Chaos script, run by hand                  | recovers after Horizon is killed mid-burst      | no profile holds an older revision, duplicates recorded          | R-11 |
 
 - T-63 is the only manual test. It is listed so R-11 has evidence beyond T-39.
 - Gates that must stay green: composer ci:check, including Architecture, AccessMatrix and Browser suites. No PHPStan baseline, no skipped tests.

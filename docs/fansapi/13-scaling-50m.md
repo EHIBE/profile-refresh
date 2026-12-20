@@ -34,3 +34,12 @@
 | Redis memory and ops per second   | queue plus 4 lock keys per job                       | INFO memory, INFO stats instantaneous_ops_per_sec |
 | upstream per-account limits       | a hard external ceiling no worker count fixes        | M-6, 429 rate per account                     |
 | largest accounts                  | skew decides whether isolation holds                 | profiles per account, top 20                  |
+
+
+## Likely bottleneck
+
+The first internal limit is the scheduler claim loop, then the MySQL primary. The first external limit is upstream per-account rate limits.
+
+- ClaimDueProfilesAction claims one row per UPDATE in one scheduler process. At 579 per second it must run 34,740 UPDATEs per minute. At about 1 ms each that is about 35 s of every 60 s minute, before dispatch cost. Any slowdown makes the minute overrun and withoutOverlapping skips the next tick, so the backlog grows. This is reasoning from the design, UNVERIFIED by measurement.
+- Every refresh also takes a row lock for the guarded UPDATE and appends to one attempts table on one primary. Write amplification is 3 per refresh before retries.
+- The upstream caps each account. If one account owns a large share of profiles, its refreshes cannot exceed its upstream limit whatever the worker count. Isolation keeps others moving but does not raise that ceiling.

@@ -42,28 +42,47 @@
 | display_name          | varchar(255)       | yes  | null    | upstream name field. Scout searchable                  |
 | likes                 | bigint unsigned    | yes  | null    | null until the first success                           |
 | revision              | bigint unsigned    | yes  | null    | null until the first success                           |
-| last_attempted_at     | timestamp          | yes  | null    | every attempt that reached the upstream                      |
+| last_attempted_at     | timestamp          | yes  | null    | every attempt that reached the upstream                |
 | last_succeeded_at     | timestamp          | yes  | null    | only on outcome success                                |
 | last_failed_at        | timestamp          | yes  | null    | only on a failure outcome                              |
-| last_failure_code     | varchar(64)        | yes  | null    | RefreshOutcomeEnum value or ParseFailureEnum value     |
-| last_failure_detail   | varchar(500)       | yes  | null    | truncated, redacted (08 Redaction)                     |
+| last_failure_code     | varchar(64)        | yes  | null    | a FailureCodeEnum value or a ParseFailureEnum value    |
+| last_failure_detail   | varchar(500)       | yes  | null    | built from outcome, status and code, never body text (08 Redaction) |
 | consecutive_failures  | int unsigned       | no   | 0       | reset to 0 on success                                  |
 | next_refresh_due_at   | timestamp          | yes  | null    | null means due now                                     |
 | refresh_pending_since | timestamp          | yes  | null    | claim marker (07 Atomic claim)                         |
 | created_at            | timestamp          | yes  |         |                                                        |
 | updated_at            | timestamp          | yes  |         |                                                        |
 
-| Index                            | Columns                                      | Purpose                     |
-| -------------------------------- | -------------------------------------------- | --------------------------- |
-| profiles_account_id_username_unique | account_id, username                      | R-5, upsert target          |
-| profiles_due_index               | refresh_pending_since, next_refresh_due_at, id | DueProfilesQuery          |
-| profiles_display_name_index      | display_name                                 | Scout LIKE search           |
+| Index                               | Columns                                        | Purpose                     |
+| ----------------------------------- | ---------------------------------------------- | --------------------------- |
+| profiles_account_id_username_unique | account_id, username                           | R-5, upsert target          |
+| profiles_due_index                  | refresh_pending_since, next_refresh_due_at, id | DueProfilesQuery            |
+| profiles_display_name_index         | display_name                                   | Scout LIKE search           |
 
-- MySQL default collation utf8mb4_0900_ai_ci makes the unique index case-insensitive. RegisterProfileAction lowercases anyway so SQLite-era assumptions never matter.
+- MySQL default collation utf8mb4_0900_ai_ci makes the unique index case-insensitive. RegisterProfileAction lowercases anyway, so the stored form is always canonical.
 - likes and revision have no CHECK constraint. Unsigned types reject negatives at the database. revision greater than 0 is enforced by the parser before any write (05).
-- Fillable: account_id, username, display_name. State columns are written only through query builder updates inside Actions, never mass assigned from input.
+- Fillable: account_id, username, display_name. State columns are written only through query builder updates inside Actions, never mass assigned from input. T-71 asserts getFillable() equals this list.
 - Casts: likes integer, revision integer, consecutive_failures integer, every timestamp immutable_datetime.
 
+### FailureCodeEnum
+
+Upstream slice. Values stored in last_failure_code when the failure is not a parse rejection.
+
+| Case             | Value             | From                                   |
+| ---------------- | ----------------- | -------------------------------------- |
+| Timeout          | timeout           | connect or read timeout                |
+| ConnectionFailed | connection_failed | refused or reset connection            |
+| RedirectRefused  | redirect_refused  | any 3xx                                |
+| RateLimited      | rate_limited      | 429                                    |
+| ServerError      | server_error      | 500 to 599                             |
+| Unauthorized     | unauthorized      | 401                                    |
+| Forbidden        | forbidden         | 403                                    |
+| NotFound         | not_found         | 404                                    |
+| Gone             | gone              | 410                                    |
+| ClientError      | client_error      | any other 400 to 499                   |
+| RetryExhausted   | retry_exhausted   | FinalizeFailedRefreshAction            |
+
+- The exact HTTP status lives in profile_refresh_attempts.http_status, so the code never embeds it.
 
 ## profile_refresh_attempts
 

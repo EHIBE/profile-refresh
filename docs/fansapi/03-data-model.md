@@ -111,3 +111,39 @@ Append-only. No UPDATE or DELETE path exists in code. ProfileRefreshAttempt has 
 | Corrupted       | corrupted        | no                           | legacy path only      |
 
 - Legacy rows record the truth, not what the legacy handler claims. LegacyRefreshProfileAction classifies with the fixed engines before the legacy write. A legacy write that stores a value other than the parsed likes, or overwrites a higher revision, is recorded as corrupted with the real http_status (D-33).
+
+
+## workload_runs
+
+| Column             | Type               | Null | Notes                                 |
+| ------------------ | ------------------ | ---- | ------------------------------------- |
+| id                 | bigint unsigned PK | no   |                                       |
+| mode               | varchar(16)        | no   | WorkloadModeEnum value                |
+| seed               | int unsigned       | no   | default 2026                          |
+| busy_jobs          | smallint unsigned  | no   | N, default 40                         |
+| calm_profiles      | smallint unsigned  | no   | M, default 10                         |
+| rate_limit_seconds | smallint unsigned  | no   | W, default 20                         |
+| latency_min_ms     | smallint unsigned  | no   | default 50                            |
+| latency_max_ms     | smallint unsigned  | no   | default 150                           |
+| workers            | tinyint unsigned   | no   | default 4, recorded, not enforced     |
+| busy_account_id    | bigint unsigned    | no   | plain id, no foreign key across slices |
+| calm_account_id    | bigint unsigned    | no   | plain id, no foreign key across slices |
+| completed_jobs     | int unsigned       | no   | final Queue::after counter            |
+| started_at         | timestamp          | no   |                                       |
+| finished_at        | timestamp          | yes  |                                       |
+| created_at         | timestamp          | yes  |                                       |
+| updated_at         | timestamp          | yes  |                                       |
+
+## workload_samples
+
+| Column                 | Type               | Null | Notes                                   |
+| ---------------------- | ------------------ | ---- | --------------------------------------- |
+| id                     | bigint unsigned PK | no   |                                         |
+| workload_run_id        | bigint unsigned FK | no   | references workload_runs.id, cascade on delete |
+| sampled_at             | timestamp          | no   |                                         |
+| oldest_pending_age_ms  | int unsigned       | yes  | M-3 input, null when nothing is pending |
+| pending_count          | int unsigned       | no   |                                         |
+| completed_jobs         | int unsigned       | no   | counter value at sample time            |
+
+- Index workload_samples_run_index on workload_run_id, sampled_at.
+- Fillable on both: every column except id and timestamps. Values come from StartWorkloadData and SampleWorkloadAction, never from raw request input.

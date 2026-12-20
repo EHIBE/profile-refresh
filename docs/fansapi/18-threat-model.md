@@ -97,3 +97,37 @@
 - The username never reaches a shell or a file path. In logs it is escaped by the JSON formatter.
 - Fillable allowlists on every model (03). HygieneTest bans $guarded, Model::unguard and ->all() in app/Features (T-71).
 - The Inertia page object escapes < and > so upstream text cannot close its script block (T-69).
+
+
+### A06 Insecure Design
+
+- Abuse cases AB-1 to AB-12 each map to a mitigation and a T-.
+- The trigger route has the prf-workload limiter (T-49). Page GETs have the prf-pages limiter 60 per minute (T-72) and never write (T-73).
+
+### A07 Authentication Failures
+
+- No new auth system is added. No login scaffold.
+- CSRF through the web middleware. Inertia sends X-XSRF-TOKEN from the XSRF-TOKEN cookie on every state-changing request (T-50).
+
+### A08 Software or Data Integrity Failures
+
+- Upstream data is decoded with json_decode only. Nothing from the upstream is ever unserialized.
+- The revision guard stops older data overwriting newer data (T-21).
+- Queue payloads hold ids and scalars only, never upstream bodies.
+
+### A09 Security Logging and Alerting Failures
+
+| Event                         | Log line                | Level    |
+| ----------------------------- | ----------------------- | -------- |
+| 429 burst on an account       | refresh.cooldown_set    | warning  |
+| malformed response            | refresh.alert           | critical |
+| retry budget exhausted        | refresh.alert           | critical |
+| denied trigger attempt        | workload.trigger_denied | warning  |
+
+- Redaction list in 08 Redaction.
+
+### A10 Mishandling of Exceptional Conditions
+
+- Fail closed. A failed or malformed response never counts as success and never writes likes or revision (05 State transitions).
+- Missing profile ids return 404 through NotFoundException. An empty search returns an empty list, not an error.
+- Unexpected exceptions count against maxExceptions 3 and end in failed() with the claim released.

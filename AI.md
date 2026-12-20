@@ -37,3 +37,14 @@ Filled by the build run with real output.
 
 | When | Suggestion | Why it was wrong | What I did instead |
 | ---- | ---------- | ---------------- | ------------------ |
+
+
+## What is not verified
+
+- Everything about the real OnlyFans API: session handling, request signing and rate limits. The adapter is documented and switched off.
+- Whether Laravel Sail 1.72.0 ships a PHP 8.5 runtime.
+- The exact MySQL grant needed for parallel test databases.
+- Whether TypeScript 7 works with the current Vite, React and Prettier toolchain.
+- Whether the Inertia Vite plugin is needed alongside the Laravel Vite plugin.
+- That retryUntil is evaluated when the job is dispatched. The build run pins it with a test.
+- Every item marked UNVERIFIED in docs/fansapi/.

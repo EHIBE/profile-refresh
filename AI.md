@@ -1,6 +1,6 @@
 # How I Used AI
 
-By Firstname Lastname
+By Derick Xerxes Maquilang
 
 I used AI tools heavily on this project, and I want to be clear about where. This page lists the tools, what the tools checked, what I checked myself, the mistakes I caught, and what is still unverified.
 

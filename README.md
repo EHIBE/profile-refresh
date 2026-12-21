@@ -1,10 +1,8 @@
 # Profile Refresh
 
-By Firstname Lastname
+By Derick Xerxes Maquilang
 
 This is a small service that keeps creator profile data fresh. It fetches a profile, such as madison420ivy, from an upstream platform, stores the like count, and refreshes it on a schedule. It also reproduces a real-world style incident where profiles went stale or empty while every job looked successful, and shows how I fixed it.
-
-> Status: this README describes the finished build. The commands start working as build tickets PRF-1 to PRF-15 land. PRF-14 removes this note.
 
 
 ## What you need
@@ -18,8 +16,8 @@ Only Docker Desktop. You do not need PHP, Composer, Node or MySQL on your machin
 ## Quick start
 
 ```sh
-unzip Firstname_Lastname.zip
-cd Firstname_Lastname
+unzip DerickXerxes_Maquilang.zip
+cd DerickXerxes_Maquilang
 docker compose up
 ```
 
@@ -44,7 +42,7 @@ The seeded profile madison420ivy starts with 120,000 likes at revision 10. Once 
 
 ## Run the incident demo
 
-The demo runs the same busy workload twice. Once with the old, broken handler, once with the fix. Run time is filled by the build run with real output.
+The demo runs the same busy workload twice. Once with the old, broken handler, once with the fix.
 
 ```sh
 docker compose exec laravel.test php artisan workload:run --mode=legacy

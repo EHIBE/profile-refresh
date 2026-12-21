@@ -44,7 +44,7 @@ it('reports the pending count and the oldest claim', function (): void {
 it('returns nothing for accounts without profiles', function (): void {
     $metrics = app(RefreshMetricsQuery::class)->forAccounts([CustomerAccount::factory()->create()->id]);
 
-    expect($metrics->outcome_counts)->toBe([])
-        ->and($metrics->profiles)->toBe([])
+    expect($metrics->outcome_counts)->toBeEmpty()
+        ->and($metrics->profiles)->toBeEmpty()
         ->and($metrics->max_peak_memory_bytes)->toBe(0);
 });

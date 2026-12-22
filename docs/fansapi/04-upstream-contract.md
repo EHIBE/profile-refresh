@@ -140,7 +140,7 @@ Inline Http::fake responses cover the rest, no file needed:
 
 ## Real adapter
 
-The live client reads the FansAPI public profile endpoint GET /api/profiles/{username} (docs.fansapi.com, Get Profile Details). Checked 2026-12-22: 401 without a key. A call with a real key is UNVERIFIED.
+The live client reads the FansAPI public profile endpoint GET /api/profiles/{username} (docs.fansapi.com, Get Profile Details). Checked 2026-12-22: 401 without a key, 200 and outcome success for madison420ivy with a key (1,828 bytes after renaming, 13 details fields stored through Horizon).
 
 - Class App\Features\Upstream\Support\OnlyFansProfileClient implements UpstreamProfileClient.
 - Disabled by default. fetch() throws UpstreamDisabledException unless upstream.driver is onlyfans and upstream.onlyfans.enabled is true (T-59).

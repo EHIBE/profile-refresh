@@ -53,7 +53,7 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 
 ## What is not verified
 
-- The live client with a real FansAPI key. It is tested against the documented response, and the endpoint answers 401 without a key.
+- The live client under load or against a real rate limit. One real profile was fetched and stored with a real key on 2026-12-22.
 - That `favoritedCount` in that response is the like count shown on the profile page. I took it from the field name.
 - A start on a second machine. I did test a clean unzip into an empty folder, on this machine and with the Docker base layers already cached.
 - Every item marked UNVERIFIED in docs/fansapi/.

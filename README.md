@@ -54,7 +54,10 @@ UPSTREAM_ALLOWED_HOSTS=laravel.test,app.fansapi.com
 ONLYFANS_ENABLED=true
 ONLYFANS_BASE_URL=https://app.fansapi.com/api
 ONLYFANS_API_KEY=your-key
+REFRESH_ACCOUNT_ALLOWLIST=2
 ```
+
+The last line limits scheduled refreshes to the account that holds madison420ivy, so the made-up demo profiles of the other account do not use your API credits.
 
 Then restart and check one fetch:
 
@@ -63,9 +66,9 @@ docker compose up -d --force-recreate
 docker compose exec laravel.test php artisan upstream:probe madison420ivy
 ```
 
-`outcome success` means the live response was accepted. The scheduler stores the profile when it is next due. The incident demo only runs on the fake upstream, so set `UPSTREAM_DRIVER=fake` to go back.
+`outcome success` means the live response was accepted. The scheduler stores the profile when it is next due. The incident demo and the tests expect the fake upstream, so set `UPSTREAM_DRIVER=fake`, `ONLYFANS_ENABLED=false` and an empty `REFRESH_ACCOUNT_ALLOWLIST` to go back. After every change to these settings, run the `docker compose up -d --force-recreate` line again, because the scheduler and Horizon keep the old values until they restart. The live data stays, because its revision is newer than the fake one.
 
-**I have not run this with a real key.** The client is tested against the response format in the FansAPI docs. Without a key the live endpoint answers 401, which I did confirm.
+**I ran this with a real key on 2026-12-22.** The live response was 1,828 bytes and answered in 1.4 s. The scheduler and Horizon then stored madison420ivy as a normal refresh, with likes, name and all 13 other profile fields. The worker peaked at 44.5 MB of memory. The live values are not in this repository, only made-up ones.
 
 ## Run the incident demo
 
@@ -167,9 +170,9 @@ A test replays a job after its database write, as if the worker died before conf
 
 ## Remaining limits
 
-- The live client has not been run with a real API key, see Fetch the live profile.
+- The live client was checked with one real profile, not under load or against a real rate limit.
 - The live API sends no revision, so the client uses the time the request started. A slow old response still loses to a newer one.
-- In live mode the made-up demo profiles are looked up too. Most should fail as not found and retry hourly.
+- In live mode the made-up profiles of the allowed account are looked up too. They fail as not found and retry hourly. Without the allowlist, every leftover incident demo profile would do the same and use API credits.
 - Locks make double processing rare, not impossible. The revision check is what makes the rare case harmless.
 - The workload runs 4 workers on one machine. It says nothing about running at 50 million refreshes a day. The scaling doc explains what I would measure first.
 - The page, trigger and Horizon dashboard only open in the local environment. There is no login.
@@ -190,7 +193,7 @@ The full runbook with queries and thresholds is in docs/fansapi/12-production-ru
 
 ## Time spent
 
-Active hours add up the gaps between consecutive commits that are 30 minutes or shorter. Longer pauses, such as waiting on approvals or a usage limit, are left out. Times are UTC.
+Active hours add up the gaps between consecutive commits that are 30 minutes or shorter. Longer pauses, such as waiting on approvals or a usage limit, are left out. Times are UTC. This is an estimate, and it is over the suggested six to seven hours. The core system and the before and after results were done at 6.6 hours.
 
 | Phase | Hours | From git log |
 | ----- | ----- | ------------ |
@@ -202,8 +205,8 @@ Active hours add up the gaps between consecutive commits that are 30 minutes or 
 | PRF-12 | 0.6 | 2026-12-20 11:06 to 14:44, 61 commits |
 | PRF-13 | 0.1 | 2026-12-20 14:44 to 14:50, 6 commits |
 | PRF-14 | 0.7 | 2026-12-20 14:50 to 15:34, 5 commits before the results |
-| Results, final review and fixes | 1.5 | 2026-12-20 15:34 to 2026-12-22 13:38, 31 commits |
-| Total | 8.1 | 2026-12-19 19:05 to 2026-12-22 13:38 |
+| Results, final review and fixes | 2.1 | 2026-12-20 15:34 to 2026-12-22 14:07, 37 commits |
+| Total | 8.8 | 2026-12-19 19:05 to 2026-12-22 14:07 |
 
 ## Troubleshooting
 

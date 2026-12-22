@@ -8,7 +8,7 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 
 | Tool                                   | What I used it for                                                  |
 | -------------------------------------- | ------------------------------------------------------------------- |
-| Claude Code (Opus 5.5)                 | drafting the docs set, the build plan and the test specification   |
+| Claude Code (Opus 5.5, Opus 5.6)       | drafting the docs set, the build plan and the test specification   |
 | Laravel Boost MCP, search-docs         | checking every Laravel, Horizon, Scout, Sail and Inertia claim against the docs for the installed versions |
 | prf-navigator and prf-planner agents   | read-only lookups of where things live and which layer owns them   |
 | prf-reviewer agent                     | checking the docs against the project rules in CLAUDE.md           |
@@ -40,6 +40,9 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 
 | When | Suggestion | Why it was wrong | What I did instead |
 | ---- | ---------- | ---------------- | ------------------ |
+| Final review | Keep only the name, likes and revision, to store less data | The task asks for the full profile, and that is most of the score | Store every public field the response carries |
+| Final review | Overwrite the name with whatever the response holds | The example response in the task has no name, so a valid refresh erased the stored one | Fields that are left out keep their stored value, with a regression test |
+| Final review | Plan the live client around a session cookie and copied request signing | It could never have worked as written, and FansAPI documents an endpoint for it | Replaced it with the documented endpoint |
 | PRF-14 | Blame the 404s from the fake upstream on the stale local `.env` alone | After the `.env` update the 404s stayed. The Redis cache returns numbers as strings, and `is_int` rejected them | Fixed the four cache reads with `FILTER_VALIDATE_INT` and added regression tests (2666a34, 95fbcce, 4ac9a48) |
 | PRF-14 | The cache reads were only a workload problem | The same check made `AccountCooldownGate` ignore every cooldown on Redis, a production path the array-store tests could not see | Same fix, plus a regression test in AccountIsolationTest |
 | PRF-13 | Pick the browser device with `on()->{$device}()` | PHPStan max rejects the dynamic method call, and the tests were committed before PHPStan ran | Explicit `mobile()` and `desktop()` calls (91a747c) |
@@ -49,10 +52,8 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 
 ## What is not verified
 
-- Everything about the real OnlyFans API: session handling, request signing and rate limits. The adapter is documented and switched off.
-- Whether Laravel Sail 1.72.0 ships a PHP 8.5 runtime.
-- The exact MySQL grant needed for parallel test databases.
-- Whether TypeScript 7 works with the current Vite, React and Prettier toolchain.
-- Whether the Inertia Vite plugin is needed alongside the Laravel Vite plugin.
-- That retryUntil is evaluated when the job is dispatched. The build run pins it with a test.
+- The live client with a real FansAPI key. It is tested against the documented response, and the endpoint answers 401 without a key.
+- That `favoritedCount` in that response is the like count shown on the profile page. I took it from the field name.
+- Page speed on a slow Windows bind mount. Pages took 5 to 13 seconds there right after startup.
+- A clean unzip and start on a second machine.
 - Every item marked UNVERIFIED in docs/fansapi/.

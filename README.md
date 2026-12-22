@@ -2,7 +2,7 @@
 
 By Derick Xerxes Maquilang
 
-This is a small service that keeps creator profile data fresh. It fetches a profile, such as madison420ivy, from an upstream platform, stores the like count, and refreshes it on a schedule. It also reproduces a real-world style incident where profiles went stale or empty while every job looked successful, and shows how I fixed it.
+This is a small service that keeps creator profile data fresh. It fetches a full public profile, such as madison420ivy, stores it, and refreshes it on a schedule with Horizon queue workers. It also reproduces a real-world style incident where profiles went stale or empty while every job looked successful, and shows how I fixed it.
 
 
 ## What you need
@@ -38,7 +38,34 @@ Later starts take seconds. To run it in the background, use `docker compose up -
 | Workload page         | http://localhost/workload        |
 | Horizon (the queue dashboard) | http://localhost/horizon |
 
-The seeded profile madison420ivy starts with 120,000 likes at revision 10. Once the scheduler runs (it is expected to run every minute, timing not yet measured) it refreshes it from the fake upstream and it shows 121,000 likes at revision 11. A revision is the upstream's version number for a profile. Higher means newer.
+The seeded profile madison420ivy starts with 120,000 likes at revision 10. The scheduler runs every minute. Its first run refreshes the profile from the fake upstream, and it then shows 121,000 likes at revision 11 with the full profile: bio, avatar, header, join date, verified flag, and post, photo, video and subscriber counts. A revision is the upstream's version number for a profile. Higher means newer.
+
+## Fetch the live profile
+
+The app starts on a fake upstream, so the demo and the tests need no account and always give the same result. The live path uses the FansAPI public profile endpoint, `GET /api/profiles/{username}`.
+
+I checked the direct route first, on 2026-12-22. The page onlyfans.com/madison420ivy answers 200 but holds no profile data, only an empty app shell. The OnlyFans API answers a plain request with 400. Reading it directly would mean copying their private request signing, which can change without notice. The FansAPI endpoint is documented and needs only an API key.
+
+To use it, put your key in `.env`:
+
+```text
+UPSTREAM_DRIVER=onlyfans
+UPSTREAM_ALLOWED_HOSTS=laravel.test,app.fansapi.com
+ONLYFANS_ENABLED=true
+ONLYFANS_BASE_URL=https://app.fansapi.com/api
+ONLYFANS_API_KEY=your-key
+```
+
+Then restart and check one fetch:
+
+```sh
+docker compose up -d --force-recreate
+docker compose exec laravel.test php artisan upstream:probe madison420ivy
+```
+
+`outcome success` means the live response was accepted. The scheduler stores the profile when it is next due. The incident demo only runs on the fake upstream, so set `UPSTREAM_DRIVER=fake` to go back.
+
+**I have not run this with a real key.** The client is tested against the response format in the FansAPI docs. Without a key the live endpoint answers 401, which I did confirm.
 
 ## Run the incident demo
 
@@ -59,6 +86,8 @@ docker compose exec laravel.test php artisan test --compact --parallel
 ```
 
 You should see every test pass, with a summary line at the end that counts passed tests and shows zero failures.
+
+My last run on 2026-12-22: 447 passed, 0 failed. That covers both response formats, failed requests, duplicate jobs, an older response arriving last, and a replay after the database write.
 
 
 ## The failure in plain words
@@ -95,6 +124,7 @@ The workload report then measures the same busy scenario in both modes. "True su
 ## The fix
 
 - **Read both formats, strictly.** Likes are accepted at the top level or inside `profile`. If they are missing, not a whole number, negative, or the two places disagree, the response is rejected and nothing is written.
+- **Never erase what is already known.** A valid response can leave fields out, like the `profile: { likes: 121000 }` example. Only the fields it carries are updated. The rest keep their stored value.
 - **Never go backwards.** A response is only applied if its revision is newer than what is stored. The database checks this in the same statement that writes, so two workers cannot race past it.
 - **Retry only what retrying can fix.** Rate limits and server errors wait and retry with growing, randomised delays. A malformed response fails at once and raises an alert, because asking again returns the same bad data.
 - **Keep accounts apart.** When one account gets a 429, its other jobs wait out the cooldown without calling the upstream. Each account can use at most 2 of the 4 workers, so a calm account always gets through.
@@ -113,12 +143,33 @@ Seeded workload with defaults: 40 busy profiles on one account that hits a 20 s 
 | Profiles left with wrong likes              | 50     | 0     |
 | Upstream calls                              | 130    | 52    |
 | Upstream calls per real success             | none   | 1.04  |
+| Attempts per real success                   | none   | 1.80  |
+| Oldest waiting job                          | 17 s   | 50 s  |
 
 The broken run looks just as healthy if you only count finished jobs. That is the incident.
 
+**Why the oldest waiting job got older.** The broken run empties the queue fast because it writes zeros and moves on. The fixed run keeps each busy job waiting until the 20 s rate limit clears and the data is real. The wait is limited to one account and it ends. Attempts per success is 1.80 because it counts 38 skips that waited out the cooldown without calling the upstream.
+
+**The calm account keeps moving.** These are the two accounts in the same fixed run:
+
+| Account | Real successes | First success | Last success |
+| ------- | -------------- | ------------- | ------------ |
+| Calm    | 10 of 10       | 6 s           | 12 s         |
+| Busy    | 40 of 40       | 24 s          | 52 s         |
+
+The calm account finished while the busy one was still rate limited. The busy one recovered once the limit cleared at 20 s. A repeat run gave 16 s and 51 s. In the broken run neither account had a real success.
+
+## If a worker dies
+
+Each timeout is shorter than the next: HTTP call 10 s, job 20 s, Horizon worker 25 s, Redis `retry_after` 40 s. So a stuck job is stopped before Redis hands it to a second worker. If `retry_after` were shorter than the job, two workers could run the same attempt. A lock per profile also blocks overlap, and the revision check makes any overlap that slips through harmless.
+
+A test replays a job after its database write, as if the worker died before confirming it. The result is one profile, unchanged data and an attempt marked duplicate. I also killed Horizon in the middle of a run, and all 50 profiles recovered. That does not prove what happens when Redis itself fails or server clocks disagree.
+
 ## Remaining limits
 
-- The fake upstream is mine. The real platform needs a logged-in session and signed requests, and I have not verified how that works. The real client is written as an adapter but switched off.
+- The live client has not been run with a real API key, see Fetch the live profile.
+- The live API sends no revision, so the client uses the time the request started. A slow old response still loses to a newer one.
+- In live mode the made-up demo profiles are looked up too. Most should fail as not found and retry hourly.
 - Locks make double processing rare, not impossible. The revision check is what makes the rare case harmless.
 - The workload runs 4 workers on one machine. It says nothing about running at 50 million refreshes a day. The scaling doc explains what I would measure first.
 - The page, trigger and Horizon dashboard only open in the local environment. There is no login.
@@ -151,7 +202,8 @@ Active hours add up the gaps between consecutive commits that are 30 minutes or 
 | PRF-12 | 0.6 | 2026-12-20 11:06 to 14:44, 61 commits |
 | PRF-13 | 0.1 | 2026-12-20 14:44 to 14:50, 6 commits |
 | PRF-14 | 0.7 | 2026-12-20 14:50 to 15:34, 5 commits before the results |
-| Total | 6.6 | 2026-12-19 19:05 to 2026-12-20 15:34 |
+| Results, final review and fixes | 1.5 | 2026-12-20 15:34 to 2026-12-22 13:38, 31 commits |
+| Total | 8.1 | 2026-12-19 19:05 to 2026-12-22 13:38 |
 
 ## Troubleshooting
 

@@ -62,6 +62,36 @@ it('applies the new format with a higher revision', function (): void {
     Event::assertDispatched(ProfileRefreshSucceeded::class, fn (ProfileRefreshSucceeded $event): bool => $event->likes === 121000 && $event->revision === 11);
 });
 
+it('stores the full profile', function (): void {
+    applyResponse(UpstreamResponses::fixture('new_format_rev11.json'));
+
+    expect(storedProfile()->details)->toEqual([
+        'id' => 53045441,
+        'about' => 'Synthetic profile.',
+        'avatar_url' => 'https://fake-upstream.invalid/avatars/53045441.jpg',
+        'header_url' => 'https://fake-upstream.invalid/headers/53045441.jpg',
+        'posts_count' => 441,
+        'photos_count' => 241,
+        'videos_count' => 41,
+        'subscribers_count' => 5441,
+        'is_verified' => false,
+        'joined_at' => '2021-01-01T00:00:00Z',
+    ]);
+});
+
+it('keeps stored fields that a valid partial response leaves out', function (): void {
+    applyResponse(UpstreamResponses::fixture('new_format_rev11.json'));
+    $before = storedProfile();
+
+    $result = applyResponse(UpstreamResponses::body('{"profile":{"likes":122000,"posts_count":442},"revision":12}'));
+    $profile = storedProfile();
+
+    expect($result->outcome)->toBe(RefreshOutcomeEnum::Success)
+        ->and($profile->likes)->toBe(122000)
+        ->and($profile->display_name)->toBe('Madison Ivy')
+        ->and($profile->details)->toEqual([...$before->details ?? [], 'posts_count' => 442]);
+});
+
 it('keeps stored data on every failure', function (UpstreamResponseData $response, RefreshOutcomeEnum $outcome, string $failure_code, bool $releases): void {
     Event::fake([ProfileRefreshFailed::class]);
 
@@ -91,7 +121,7 @@ it('keeps stored data on every failure', function (UpstreamResponseData $respons
 
 it('keeps a redacted valid UTF-8 excerpt of at most 512 bytes from a failed body', function (): void {
     Event::fake([ProfileRefreshFailed::class]);
-    config(['upstream.onlyfans.session_cookie' => 'sess=cookie-sentinel-4f2a9c']);
+    config(['upstream.onlyfans.api_key' => 'cookie-sentinel-4f2a9c']);
 
     applyResponse(UpstreamResponses::body("<html>cookie-sentinel-4f2a9c \xFF ".str_repeat("\u{e9}", 2000).'</html>'));
     $excerpt = (string) soleAttempt()->payload_excerpt;

@@ -31,14 +31,15 @@ final readonly class GuardedUpstreamRequest
 
     /**
      * @param  array<string, string>  $headers
+     * @param  array<string, string>  $query
      */
-    public function get(string $base_url, string $username, array $headers = [], int $attempts = 1): UpstreamResponseData
+    public function get(string $base_url, string $username, array $headers = [], int $attempts = 1, array $query = []): UpstreamResponseData
     {
         $url = $this->profileUrl($base_url, $username);
         $started_at = hrtime(true);
 
         try {
-            $response = $this->pendingRequest($headers, $attempts)->get($url);
+            $response = $this->pendingRequest($headers, $attempts)->get($url, $query);
         } catch (ConnectionException $exception) {
             return $this->transportFailure(self::transportFailureFrom($exception), $started_at);
         }

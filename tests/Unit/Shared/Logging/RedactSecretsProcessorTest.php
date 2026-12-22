@@ -13,7 +13,7 @@ use Tests\TestCase;
 pest()->extend(TestCase::class);
 
 beforeEach(function (): void {
-    config(['upstream.onlyfans.session_cookie' => 'cookie-sentinel-4f2a9c', 'upstream.onlyfans.user_id' => 'token-sentinel-81b3e0', 'upstream.onlyfans.user_agent' => 'short']);
+    config(['upstream.onlyfans.api_key' => 'cookie-sentinel-4f2a9c;token-sentinel-81b3e0;short']);
 });
 
 /**
@@ -46,7 +46,7 @@ it('redacts secret keys and header names at any depth', function (): void {
 });
 
 it('keeps short configured values that would match too much', function (): void {
-    expect(redactRecord('a short user agent')->message)->toBe('a short user agent');
+    expect(redactRecord('a short api key')->message)->toBe('a short api key');
 });
 
 it('scrubs credentials out of a logged exception', function (): void {

@@ -65,11 +65,7 @@ it('puts every context key on every refresh line', function (): void {
 
 it('never logs a secret on any channel', function (): void {
     $sentinels = ['cookie-sentinel-4f2a9c', 'signing-sentinel-77de01', 'token-sentinel-81b3e0'];
-    config([
-        'upstream.onlyfans.session_cookie' => 'session='.$sentinels[0].'; path=/',
-        'upstream.onlyfans.signing_rules_sha256' => $sentinels[1],
-        'upstream.onlyfans.user_id' => $sentinels[2],
-    ]);
+    config(['upstream.onlyfans.api_key' => implode(';', $sentinels)]);
     Http::fake(['laravel.test/*' => fn (): PromiseInterface => Http::response('', 401)]);
     $profile = Profile::factory()->succeeded(120000, 10)->pending()->create(['username' => 'madison420ivy']);
 

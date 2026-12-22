@@ -18,7 +18,7 @@ final readonly class RedactSecretsProcessor
 
     private const array SECRET_KEY_PARTS = ['token', 'secret', 'password', 'signature', 'session', 'cookie', 'authorization'];
 
-    private const array CREDENTIAL_KEYS = ['upstream.onlyfans.session_cookie', 'upstream.onlyfans.user_id', 'upstream.onlyfans.signing_rules_sha256'];
+    private const array CREDENTIAL_KEYS = ['upstream.onlyfans.api_key'];
 
     public function __construct(private Repository $config) {}
 

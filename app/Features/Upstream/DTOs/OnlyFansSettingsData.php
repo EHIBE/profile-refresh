@@ -12,7 +12,6 @@ final readonly class OnlyFansSettingsData
         public UpstreamDriverEnum $driver,
         public bool $enabled,
         public string $base_url,
-        public string $session_cookie,
-        public string $user_agent,
+        public string $api_key,
     ) {}
 }

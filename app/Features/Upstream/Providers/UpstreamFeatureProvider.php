@@ -16,6 +16,7 @@ use App\Features\Upstream\Support\GuardedUpstreamRequest;
 use App\Features\Upstream\Support\HttpUpstreamProfileClient;
 use App\Features\Upstream\Support\OnlyFansProfileClient;
 use App\Shared\Authorization\ActorData;
+use App\Shared\Core\Clock;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
@@ -49,9 +50,9 @@ final class UpstreamFeatureProvider extends ServiceProvider
                 driver: self::driver($app),
                 enabled: $app->make(Repository::class)->boolean('upstream.onlyfans.enabled'),
                 base_url: $app->make(Repository::class)->string('upstream.onlyfans.base_url'),
-                session_cookie: $app->make(Repository::class)->string('upstream.onlyfans.session_cookie'),
-                user_agent: $app->make(Repository::class)->string('upstream.onlyfans.user_agent'),
+                api_key: $app->make(Repository::class)->string('upstream.onlyfans.api_key'),
             ),
+            $app->make(Clock::class),
         ));
 
         $this->app->bind(UpstreamProfileClient::class, fn (Application $app): UpstreamProfileClient => self::driver($app) === UpstreamDriverEnum::OnlyFans

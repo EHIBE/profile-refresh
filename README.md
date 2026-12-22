@@ -87,7 +87,7 @@ docker compose exec laravel.test php artisan test --compact --parallel
 
 You should see every test pass, with a summary line at the end that counts passed tests and shows zero failures.
 
-My last run on 2026-12-22: 447 passed, 0 failed. That covers both response formats, failed requests, duplicate jobs, an older response arriving last, and a replay after the database write.
+My last run on 2026-12-22: 450 passed, 0 failed, inside the containers. That covers both response formats, failed requests, duplicate jobs, an older response arriving last, and a replay after the database write.
 
 
 ## The failure in plain words
@@ -157,7 +157,7 @@ The broken run looks just as healthy if you only count finished jobs. That is th
 | Calm    | 10 of 10       | 6 s           | 12 s         |
 | Busy    | 40 of 40       | 24 s          | 52 s         |
 
-The calm account finished while the busy one was still rate limited. The busy one recovered once the limit cleared at 20 s. A repeat run gave 16 s and 51 s. In the broken run neither account had a real success.
+The calm account finished while the busy one was still rate limited. The busy one recovered once the limit cleared at 20 s. A run from a clean unzip on 2026-12-22 gave 11 s for the calm account and 27 s for the busy one, with 26 s for the oldest waiting job. In the broken run neither account had a real success.
 
 ## If a worker dies
 

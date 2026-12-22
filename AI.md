@@ -43,6 +43,7 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 | Final review | Keep only the name, likes and revision, to store less data | The task asks for the full profile, and that is most of the score | Store every public field the response carries |
 | Final review | Overwrite the name with whatever the response holds | The example response in the task has no name, so a valid refresh erased the stored one | Fields that are left out keep their stored value, with a regression test |
 | Final review | Plan the live client around a session cookie and copied request signing | It could never have worked as written, and FansAPI documents an endpoint for it | Replaced it with the documented endpoint |
+| Final review | Trust that the documented test command works because the suite passed outside Docker | Inside the containers it pointed at the demo database, and the legacy group was empty | Forced the test database, tagged the tests and ran both commands from a clean unzip |
 | PRF-14 | Blame the 404s from the fake upstream on the stale local `.env` alone | After the `.env` update the 404s stayed. The Redis cache returns numbers as strings, and `is_int` rejected them | Fixed the four cache reads with `FILTER_VALIDATE_INT` and added regression tests (2666a34, 95fbcce, 4ac9a48) |
 | PRF-14 | The cache reads were only a workload problem | The same check made `AccountCooldownGate` ignore every cooldown on Redis, a production path the array-store tests could not see | Same fix, plus a regression test in AccountIsolationTest |
 | PRF-13 | Pick the browser device with `on()->{$device}()` | PHPStan max rejects the dynamic method call, and the tests were committed before PHPStan ran | Explicit `mobile()` and `desktop()` calls (91a747c) |
@@ -54,6 +55,5 @@ I used AI tools heavily on this project, and I want to be clear about where. Thi
 
 - The live client with a real FansAPI key. It is tested against the documented response, and the endpoint answers 401 without a key.
 - That `favoritedCount` in that response is the like count shown on the profile page. I took it from the field name.
-- Page speed on a slow Windows bind mount. Pages took 5 to 13 seconds there right after startup.
-- A clean unzip and start on a second machine.
+- A start on a second machine. I did test a clean unzip into an empty folder, on this machine and with the Docker base layers already cached.
 - Every item marked UNVERIFIED in docs/fansapi/.

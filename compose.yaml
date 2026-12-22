@@ -26,6 +26,7 @@ x-app: &app
     volumes:
         - '.:/var/www/html'
         - 'sail-node-modules:/var/www/html/node_modules'
+        - 'sail-vendor:/var/www/html/vendor'
     networks:
         - sail
 
@@ -124,4 +125,6 @@ volumes:
     sail-redis:
         driver: local
     sail-node-modules:
+        driver: local
+    sail-vendor:
         driver: local

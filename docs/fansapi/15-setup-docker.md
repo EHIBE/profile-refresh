@@ -18,7 +18,7 @@
 - The Sail runtime is published into docker/ with php artisan sail:publish in PRF-1, so the build context exists in a fresh unzip with no vendor folder. A PHP 8.5 runtime in Sail 1.72.0 is UNVERIFIED (K-7). If it is missing, PRF-1 copies the newest runtime folder and sets the PHP version argument to 8.5.
 - horizon gets stop_grace_period 35s, above the 20 s job timeout, so docker compose stop lets running jobs finish (06 Timeout chain).
 - The build arg WWWGROUP and the runtime env WWWUSER default to 1000 in compose.yaml, so the first build works before any .env exists.
-- node_modules is a named volume, so Linux packages never land in the Windows checkout. start-container hands the volume to sail before npm ci runs.
+- node_modules and vendor are named volumes, so Linux packages never land in the Windows checkout and PHP never loads classes over the slow bind mount. start-container hands both to sail before the installs run. Measured 2026-12-22 from a clean unzip on Windows: vendor on the bind mount hit the 300 s Composer timeout, on the volume the whole start took 83 s.
 - docker/8.5/php.ini sets zend.exception_ignore_args On, so stack traces never carry argument values into logs or failed_jobs (08 Redaction).
 
 

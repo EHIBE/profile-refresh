@@ -40,3 +40,10 @@ it('serves the app with the container environment instead of the host .env', fun
 it('builds the frontend without downloading fonts', function (): void {
     expect(file_get_contents(dirname(__DIR__, 2).'/vite.config.js'))->not->toContain('laravel-vite-plugin/fonts');
 });
+
+it('keeps installed packages off the slow host bind mount', function (string $volume): void {
+    $compose = Arr::wrap(Yaml::parseFile(dirname(__DIR__, 2).'/compose.yaml'));
+
+    expect(data_get($compose, 'services.init.volumes'))->toContain($volume)
+        ->and(data_get($compose, ['services', 'laravel.test', 'volumes']))->toContain($volume);
+})->with(['sail-node-modules:/var/www/html/node_modules', 'sail-vendor:/var/www/html/vendor']);

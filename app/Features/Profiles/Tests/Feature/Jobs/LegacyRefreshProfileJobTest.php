@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Http;
 use Tests\Support\FrozenClock;
 use Tests\Support\UpstreamFixtures;
 
+pest()->group('legacy');
+
 beforeEach(function (): void {
     app()->instance(Clock::class, FrozenClock::at('2026-12-20 10:00:00'));
     Http::preventStrayRequests();

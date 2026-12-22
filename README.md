@@ -68,7 +68,7 @@ docker compose exec laravel.test php artisan upstream:probe madison420ivy
 
 `outcome success` means the live response was accepted. The scheduler stores the profile when it is next due. The incident demo and the tests expect the fake upstream, so set `UPSTREAM_DRIVER=fake`, `ONLYFANS_ENABLED=false` and an empty `REFRESH_ACCOUNT_ALLOWLIST` to go back. After every change to these settings, run the `docker compose up -d --force-recreate` line again, because the scheduler and Horizon keep the old values until they restart. The live data stays, because its revision is newer than the fake one.
 
-**I ran this with a real key on 2026-12-22.** The live response was 1,828 bytes and answered in 1.4 s. The scheduler and Horizon then stored madison420ivy as a normal refresh, with likes, name and all 13 other profile fields. The worker peaked at 44.5 MB of memory. The live values are not in this repository, only made-up ones.
+**I ran this with a real key on 2026-12-22.** The live response was 1,828 bytes after renaming its fields, and it answered in 1.4 s. The scheduler and Horizon then stored madison420ivy as a normal refresh, with likes, name and all 13 other profile fields. The worker peaked at 44.5 MB of memory. The live values are not in this repository, only made-up ones.
 
 ## Run the incident demo
 

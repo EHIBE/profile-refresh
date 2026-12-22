@@ -23,8 +23,8 @@ ParseProfilePayloadEngine runs only for a 2xx status. Its input is ParsePayloadI
 | 11    | revision is 0 or below                                                                                      | revision_not_positive  |
 
 - Accepted: likes at top level only, at profile.likes only, or at both with equal values. 0 is accepted.
-- name is optional. A string up to 255 characters is kept as display_name. Any other value becomes null and is not a failure.
-- The engine decodes once and returns ParsedPayloadData holding only username, display_name, likes and revision. The decoded array is not returned or stored (D-32).
+- name is optional. A string up to 255 characters is kept as display_name. Any other value is left out, keeps the stored name and is not a failure. The other optional fields follow the same rule.
+- The engine decodes once and returns ParsedPayloadData holding username, display_name, likes, revision and the allowlisted details. The decoded array is not returned or stored (D-55).
 - A 3xx never reaches the parser. ClassifyUpstreamResponseEngine maps it to Malformed with redirect_refused.
 
 ## Outcome classification
@@ -55,7 +55,7 @@ One conditional UPDATE inside the transaction decides whether a valid response i
 
 ```sql
 UPDATE profiles
-SET likes = :likes, revision = :revision, display_name = :display_name,
+SET likes = :likes, revision = :revision, display_name = :display_name, details = :details,
     last_attempted_at = :now, last_succeeded_at = :now, consecutive_failures = 0,
     next_refresh_due_at = :next_due, refresh_pending_since = NULL, updated_at = :now
 WHERE id = :profile_id AND (revision IS NULL OR revision < :revision)
@@ -63,9 +63,9 @@ WHERE id = :profile_id AND (revision IS NULL OR revision < :revision)
 
 - Built with Profile::query()->whereKey()->where(closure)->update(). Bindings only, no raw SQL (RawSqlTest stays green).
 - Affected rows 1: outcome Success.
-- Affected rows 0: read the stored revision with lockForUpdate in the same transaction. Equal: outcome Duplicate. Greater: outcome Stale.
+- The row is read with lockForUpdate first, in the same transaction, to merge details. Affected rows 0: compare with that revision. Equal: outcome Duplicate. Greater: outcome Stale.
 - Duplicate and Stale never touch likes, revision, display_name or last_succeeded_at. They set last_attempted_at, next_refresh_due_at from the stored likes, and refresh_pending_since null, so the profile is not immediately due again.
-- No read-then-write path exists. Two workers racing on the same profile serialize on the row lock and the loser sees affected rows 0.
+- Two workers racing on the same profile serialize on the row lock and the loser sees affected rows 0.
 
 
 ## Transaction boundaries

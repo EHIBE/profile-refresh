@@ -39,23 +39,23 @@ Both clients and the legacy path build every request through Support/GuardedUpst
 
 ## Payload shape
 
-Full synthetic profile shape. Only username, name, likes and revision are kept (D-32).
+Full synthetic profile shape. Every field is kept (D-55). subscribe_price, website and location are kept too when the live client sends them.
 
 | Field             | Type    | Kept | Notes                         |
 | ----------------- | ------- | ---- | ----------------------------- |
-| id                | integer | no   | upstream id, synthetic        |
+| id                | integer | yes  | upstream id, synthetic        |
 | username          | string  | yes  | must equal the requested name |
 | name              | string  | yes  | stored as display_name        |
-| about             | string  | no   |                               |
-| avatar_url        | string  | no   | never fetched or rendered     |
-| header_url        | string  | no   |                               |
-| posts_count       | integer | no   |                               |
-| photos_count      | integer | no   |                               |
-| videos_count      | integer | no   |                               |
+| about             | string  | yes  |                               |
+| avatar_url        | string  | yes  | https only, shown as a link  |
+| header_url        | string  | yes  |                               |
+| posts_count       | integer | yes  |                               |
+| photos_count      | integer | yes  |                               |
+| videos_count      | integer | yes  |                               |
 | likes             | integer | yes  | old format location           |
-| subscribers_count | integer | no   |                               |
-| is_verified       | boolean | no   |                               |
-| joined_at         | string  | no   | ISO 8601                      |
+| subscribers_count | integer | yes  |                               |
+| is_verified       | boolean | yes  |                               |
+| joined_at         | string  | yes  | ISO 8601                      |
 | revision          | integer | yes  | monotonic per profile         |
 
 | Format | likes location  | Example fixture        |
@@ -140,34 +140,31 @@ Inline Http::fake responses cover the rest, no file needed:
 
 ## Real adapter
 
-Every statement about the real OnlyFans API in this section is UNVERIFIED. No real request is made in this project.
+The live client reads the FansAPI public profile endpoint GET /api/profiles/{username} (docs.fansapi.com, Get Profile Details). Checked 2026-12-22: 401 without a key. A call with a real key is UNVERIFIED.
 
 - Class App\Features\Upstream\Support\OnlyFansProfileClient implements UpstreamProfileClient.
 - Disabled by default. fetch() throws UpstreamDisabledException unless upstream.driver is onlyfans and upstream.onlyfans.enabled is true (T-59).
-- Every request goes through GuardedUpstreamRequest: https only, ONLYFANS_BASE_URL host in upstream.allowed_hosts, redirects refused, D-14 timeouts, D-7 cap. The session cookie is never sent to any other host.
-- UNVERIFIED: profile endpoints need a logged-in session cookie, a matching user agent and per-request signing headers derived from a rotating rule set.
-- The signing rule set is data. It is fetched through the same guard, schema-validated, pinned by a sha256 in config upstream.onlyfans.signing_rules_sha256 and never evaluated as code.
-- UNVERIFIED: signing rules change without notice, so a signing failure must classify as Permanent and alert, never retry in a loop.
+- Every request goes through GuardedUpstreamRequest: https only, ONLYFANS_BASE_URL host in upstream.allowed_hosts, redirects refused, D-14 timeouts, D-7 cap. The API key is never sent to any other host.
+- Direct access was checked 2026-12-22: the public page returns 200 with no profile data, onlyfans.com/api2/v2/users/{username} returns 400 to an unsigned request. Private request signing is not implemented.
+- The client renames the provider fields to the new format (favoritedCount to likes, postsCount to posts_count) and sends fresh=true, so a cached copy never gets a newer revision.
+- The provider sends no revision. The client uses the request start time in milliseconds, so an older request that finishes last is stale.
+- 401 is Permanent and 429 is RateLimited, the same as every other upstream (05 Outcome classification).
 
-| .env.example key            | Placeholder                       | Purpose (UNVERIFIED)              |
+| .env.example key            | Placeholder                       | Purpose                           |
 | --------------------------- | --------------------------------- | --------------------------------- |
 | UPSTREAM_DRIVER             | fake                              | fake or onlyfans                  |
 | UPSTREAM_BASE_URL           | http://laravel.test/fake-upstream | client base URL                   |
-| UPSTREAM_ALLOWED_HOSTS      | laravel.test                      | comma list for the host allowlist |
+| UPSTREAM_ALLOWED_HOSTS      | laravel.test,app.fansapi.com      | comma list for the host allowlist |
 | ONLYFANS_ENABLED            | false                             | second opt-in switch              |
-| ONLYFANS_BASE_URL           | empty                             | real API base URL, https only     |
-| ONLYFANS_SESSION_COOKIE     | empty                             | session cookie value              |
-| ONLYFANS_USER_AGENT         | empty                             | user agent bound to the session   |
-| ONLYFANS_USER_ID            | empty                             | account id the session belongs to |
-| ONLYFANS_SIGNING_RULES_URL  | empty                             | source of the signing rule set    |
-| ONLYFANS_SIGNING_RULES_SHA256 | empty                           | pin for the signing rule set      |
+| ONLYFANS_BASE_URL           | https://app.fansapi.com/api       | live API base URL, https only     |
+| ONLYFANS_API_KEY            | empty                             | FansAPI key, sent as a bearer token |
 
 - Values come only from env through config/upstream.php. Credentials are never committed, never logged (08 Redaction) and never stored in the database. If a later ticket stores them, the column uses the encrypted cast (18 A04).
 
 ### Compliance
 
 - Respect the platform terms of service before enabling the adapter.
-- Fetch only public profile fields. The parser keeps username, name, likes and revision and drops the rest (D-32).
+- Fetch only public profile fields. The parser keeps only the allowlisted fields in Payload shape and drops the rest (D-55).
 - No scraping of private content, messages or media. No credential sharing between customers.
 - Rate limits from the platform win over local settings. 429 handling (06) applies unchanged.
 - The workload refuses to run unless upstream.driver is fake (T-67), so no synthetic load ever reaches the real platform.

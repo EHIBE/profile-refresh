@@ -40,6 +40,7 @@
 | account_id            | bigint unsigned FK | no   |         | references customer_accounts.id, restrict on delete    |
 | username              | varchar(64)        | no   |         | lowercased, pattern D-35                               |
 | display_name          | varchar(255)       | yes  | null    | upstream name field. Scout searchable                  |
+| details               | json               | yes  | null    | allowlisted public profile fields (04 Payload shape). Merged per refresh, a missing field keeps its stored value |
 | likes                 | bigint unsigned    | yes  | null    | null until the first success                           |
 | revision              | bigint unsigned    | yes  | null    | null until the first success                           |
 | last_attempted_at     | timestamp          | yes  | null    | every attempt that reached the upstream                |
@@ -62,7 +63,7 @@
 - MySQL default collation utf8mb4_0900_ai_ci makes the unique index case-insensitive. RegisterProfileAction lowercases anyway, so the stored form is always canonical.
 - likes and revision have no CHECK constraint. Unsigned types reject negatives at the database. revision greater than 0 is enforced by the parser before any write (05).
 - Fillable: account_id, username, display_name. State columns are written only through query builder updates inside Actions, never mass assigned from input. T-71 asserts getFillable() equals this list.
-- Casts: likes integer, revision integer, consecutive_failures integer, every timestamp immutable_datetime.
+- Casts: details array, likes integer, revision integer, consecutive_failures integer, every timestamp immutable_datetime.
 
 ### FailureCodeEnum
 

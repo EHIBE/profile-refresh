@@ -6,7 +6,7 @@
 
 ## Checklist
 
-The "What to submit" list of the brief maps here. Until the brief text is in 01, the mapping is UNVERIFIED and limited to the items the docs prompt names.
+The "What to submit" list of the task maps here. Checked against the full task text on 2026-12-22.
 
 | ID   | Item                                         | Evidence                                              | R-   |
 | ---- | -------------------------------------------- | ----------------------------------------------------- | ---- |
@@ -49,7 +49,7 @@ tar -tf ../Firstname_Lastname.zip | grep -E 'composer\.lock$|package-lock\.json$
 ## Secret and data checks
 
 ```sh
-git grep -nE 'ONLYFANS_(SESSION_COOKIE|SIGNING_RULES_URL|USER_ID)=.+' -- . ':!docs'
+git grep -nE 'ONLYFANS_API_KEY=.+' -- . ':!docs'
 git grep -nIiE 'authorization: bearer|set-cookie:' -- tests app config
 composer audit
 npm audit --omit=dev

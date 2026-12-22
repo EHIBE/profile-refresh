@@ -45,7 +45,7 @@ Exact keys. T-44 to T-46 assert them with assertInertia and no etc(). Timestamps
 
 | Prop      | Type                                                                                                  |
 | --------- | ----------------------------------------------------------------------------------------------------- |
-| profile   | ProfileListItem keys plus last_attempted_at, last_failed_at, last_failure_code, consecutive_failures |
+| profile   | ProfileListItem keys plus last_attempted_at, last_failed_at, last_failure_code, consecutive_failures, details |
 | attempts[] | id, outcome, http_status, revision_seen, duration_ms, created_at                                     |
 
 - payload_excerpt, payload_sha256, peak_memory_bytes and last_failure_detail are not sent to the browser.

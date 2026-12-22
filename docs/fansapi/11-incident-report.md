@@ -1,7 +1,7 @@
 # FansAPI Incident Report: Stale and Empty Profiles
 
 - Purpose: blameless postmortem of the stale profile incident, filled with known facts only.
-- Read before: 12-production-runbook.md, 20-interview-prep.md, README.md failure section.
+- Read before: 12-production-runbook.md, README.md failure section.
 - Owner ticket: PRF-0 (template and facts). PRF-14 fills the results fields.
 
 ## Summary
@@ -89,7 +89,7 @@ Measured with the seeded workload (09 Results, run 8 broken, run 9 fixed).
 | F-3 | alert on 429 rate per account above the RB-7 threshold                        | 12 RB-7   |
 | F-4 | backfill: re-fetch every profile with likes 0 and last_succeeded_at after T0  | 12        |
 | F-5 | contract test against recorded upstream samples on each release               | 04        |
-| F-6 | customer status update and FAQ entry                                          | 20        |
+| F-6 | customer status update and FAQ entry                                          | 12        |
 
 ## Results
 

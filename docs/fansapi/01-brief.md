@@ -1,20 +1,8 @@
 # FansAPI Brief and Requirements
 
-- Purpose: single source for R- requirements, scoring weights and incident facts.
+- Purpose: single source for R- requirements and incident facts.
 - Read before: 16-build-plan.md, 10-test-plan.md, any doc that cites an R-.
 - Owner ticket: PRF-0 (docs). Every build ticket cites the R- it closes.
-
-## Scoring weights
-
-| Area                                      | Weight | R- covered                             |
-| ----------------------------------------- | ------ | -------------------------------------- |
-| Data retrieval                            | 70     | R-1 to R-8, R-16, R-22                 |
-| Queue recovery, retry, isolation          | 15     | R-9 to R-12                            |
-| Observability, scaling, explanation       | 15     | R-13 to R-15, R-17, R-18, R-23         |
-| Delivery (unweighted, required to submit) | 0      | R-19 to R-21                           |
-
-- Build order follows the weights. 16-build-plan.md puts every 70 percent ticket before the 15 percent tickets.
-
 
 ## Incident facts
 
@@ -100,7 +88,7 @@ Acceptance checks are testable. Owner doc holds the detail. Tests live in 10-tes
 | ---- | -------------------------------------------------- | ------------------------------------------------------------------------- | --------- | ----------------------------------------------------- |
 | R-19 | Show profiles with search and status in a UI       | index, detail and workload pages render with no console errors on mobile | 14        | T-44 to T-55, T-60, T-65, T-68, T-69, T-72, T-73      |
 | R-20 | Start everything with Docker only                  | unzip, cd, docker compose up brings the app and Horizon up               | 15        | T-64, plus the 19 Final verification run              |
-| R-21 | Submit README.md, AI.md and Firstname_Lastname.zip | 19-submission.md checklist passes                                          | 19        | none (checklist)                                      |
+| R-21 | Submit README.md, AI.md and Firstname_Lastname.zip | the zip unpacks and starts by following README.md | README.md        | none (checklist)                                      |
 
 - Doc-only R- (R-17, R-18, R-21, R-23) are checked by the 6. VERIFY step and the prf-reviewer pass, not by Pest.
 - R-20 has no full automated proof. T-64 checks the compose file. The 19 Final verification run checks the real start.
@@ -129,7 +117,7 @@ Acceptance checks are testable. Owner doc holds the detail. Tests live in 10-tes
 | R-18 | D-24                            | none                                             | 12                                                  |
 | R-19 | D-5, D-6, D-28                  | T-44 to T-55, T-60, T-65, T-68, T-69, T-72, T-73 | 14, 02 Routes                                       |
 | R-20 | D-2, D-3, D-4, D-29, D-30, D-37 | T-64                                             | 15                                                  |
-| R-21 | none                            | none                                             | 19                                                  |
+| R-21 | none | none | README.md                                                  |
 | R-22 | D-27                            | T-58, T-59, T-82                                 | 04 Real adapter                                     |
 | R-23 | none                            | none                                             | 11, README.md                                       |
 

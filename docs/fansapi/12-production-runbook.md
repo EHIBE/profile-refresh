@@ -65,4 +65,4 @@ RB-1 to RB-6: pause, not legacy. Run php artisan horizon:pause, keep the fixed c
 | Due backlog drained            | SELECT COUNT(*) FROM profiles WHERE refresh_pending_since IS NULL AND (next_refresh_due_at IS NULL OR next_refresh_due_at <= UTC_TIMESTAMP()) | falls every minute to near 0 |
 | Busy account isolated          | M-6 for the busy account versus M-3 for the rest                                                              | others flat while busy is cooled |
 
-- Declare recovery when every check passes for 60 minutes in a row. Then send the resolved status update (20).
+- Declare recovery when every check passes for 60 minutes in a row. Then tell the affected customers it is resolved.

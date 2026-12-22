@@ -6,7 +6,7 @@
 
 ## Ordering rules
 
-- Order is the one the docs prompt fixes. Within it, every data retrieval ticket (70 percent) lands before the logging and workload tickets (15 percent).
+- Order is the one the docs prompt fixes. Within it, every data retrieval ticket lands before the logging and workload tickets.
 - Each ticket: write the T- listed as first, commit it red (or green for the legacy tests), then the code, one class or file per commit, then the gate.
 - composer ci:check passes at the end of every ticket. Packages are installed only after approval, one package per commit.
 - A ticket that needs a FeatureMap edge, a package or a shared kernel change stops and asks first.

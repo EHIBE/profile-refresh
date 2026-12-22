@@ -11,7 +11,7 @@
 | README.md                     | human    | quick start, demo, failure story, fix, limits, time spent     |
 | AI.md                         | human    | AI tools used, hand checks, caught mistakes, unverified items |
 | 00-index.md                   | agent    | this map, versions, ID registry                               |
-| 01-brief.md                   | agent    | R- requirements, weights, incident facts, traceability        |
+| 01-brief.md                   | agent    | R- requirements, incident facts, traceability        |
 | 02-architecture.md            | agent    | slices, FeatureMap edges, layer table, sequences              |
 | 03-data-model.md              | agent    | tables, indexes, factories, seeders                           |
 | 04-upstream-contract.md       | agent    | fixtures, fake upstream, real adapter                         |
@@ -29,8 +29,6 @@
 | 16-build-plan.md              | agent    | ordered build tickets with R- and T-                          |
 | 17-decisions.md               | agent    | D- decision log with doc citations                            |
 | 18-threat-model.md            | agent    | OWASP Top 10:2025 mapping, abuse cases                        |
-| 19-submission.md              | agent    | submission checklist and zip command                          |
-| 20-interview-prep.md          | agent    | 30 minute call script                                         |
 
 
 ## Load-when rules
@@ -49,8 +47,6 @@
 | Inertia page, React component             | 14, 18                 |
 | Docker, Sail, CI database                 | 15, 17                 |
 | Security question                         | 18                     |
-| Submission, zip                           | 19                     |
-| Interview call                            | 20, 11, README.md      |
 
 - Rule: a fact lives in exactly one doc. Other docs cite it by ID.
 - Rule: a conflict between a doc and CLAUDE.md is resolved in favour of CLAUDE.md, then the doc is fixed.
@@ -101,7 +97,6 @@ Resolved on 2026-12-20 with composer show, composer show --available, npm view a
 | I-            | timeout invariant                    | 06-queue-retries-isolation.md | I-1 to I-6                                |
 | RB-           | rollback trigger                     | 12-production-runbook.md      | RB-1 to RB-7                              |
 | AS-, TB-, AB- | asset, trust boundary, abuse case    | 18-threat-model.md            | AS-1 to AS-6, TB-1 to TB-5, AB-1 to AB-12 |
-| SB-           | submission item                      | 19-submission.md              | SB-1 to SB-8                              |
 | F-            | follow-up                            | 11-incident-report.md         | F-1 to F-6                                |
 | PRF-          | ticket                               | 16-build-plan.md              | PRF-0 to PRF-15                           |
 

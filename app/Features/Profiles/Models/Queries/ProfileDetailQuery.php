@@ -45,6 +45,7 @@ final readonly class ProfileDetailQuery
             ProfileStatus::iso($profile->last_failed_at),
             $profile->last_failure_code,
             $profile->consecutive_failures,
+            $profile->details ?? [],
         ), $attempts);
     }
 }

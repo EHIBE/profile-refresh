@@ -8,6 +8,9 @@ use App\Features\Profiles\Enums\ProfileStatusEnum;
 
 final readonly class ProfileDetailData
 {
+    /**
+     * @param  array<string, bool|float|int|string>  $details
+     */
     public function __construct(
         public int $id,
         public string $username,
@@ -21,5 +24,6 @@ final readonly class ProfileDetailData
         public ?string $last_failed_at,
         public ?string $last_failure_code,
         public int $consecutive_failures,
+        public array $details,
     ) {}
 }

@@ -97,19 +97,22 @@ final readonly class RefreshProfileAction
     }
 
     /**
-     * Write a valid payload only when its revision is newer, else record duplicate or stale without touching the data.
+     * Write a valid payload only when its revision is newer, else record duplicate or stale without touching the data. Fields the payload leaves out keep their stored value.
      */
     private function applySuccess(Profile $profile, ParsedPayloadData $parsed, CarbonImmutable $now): RefreshOutcomeEnum
     {
         $likes = $parsed->likes ?? 0;
         $revision = $parsed->revision ?? 0;
 
+        $stored = Profile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail(['likes', 'revision', 'display_name', 'details']);
+
         $affected = Profile::query()->whereKey($profile->id)
             ->where(fn (Builder $query): Builder => $query->whereNull('revision')->orWhere('revision', '<', $revision))
             ->update([
                 'likes' => $likes,
                 'revision' => $revision,
-                'display_name' => $parsed->display_name,
+                'display_name' => $parsed->display_name ?? $stored->display_name,
+                'details' => [...$stored->details ?? [], ...$parsed->details],
                 'last_attempted_at' => $now,
                 'last_succeeded_at' => $now,
                 'consecutive_failures' => 0,
@@ -122,8 +125,6 @@ final readonly class RefreshProfileAction
 
             return RefreshOutcomeEnum::Success;
         }
-
-        $stored = Profile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail(['likes', 'revision']);
 
         Profile::query()->whereKey($profile->id)->update([
             'last_attempted_at' => $now,

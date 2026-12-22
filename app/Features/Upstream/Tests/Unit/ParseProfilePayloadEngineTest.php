@@ -112,3 +112,17 @@ it('rejects a username that does not match', function (string $body): void {
     'profile username' => [payloadBody(['likes' => 1, 'username' => 'other-handle'])],
     'top level username' => [json_encode(['username' => 'other-handle', 'likes' => 1, 'revision' => 12], JSON_THROW_ON_ERROR)],
 ]);
+
+it('leaves out optional fields with an invalid value', function (string $field, mixed $invalid, mixed $valid): void {
+    expect(parsePayload(payloadBody(['likes' => 1, $field => $invalid]))->details)->toBeEmpty()
+        ->and(parsePayload(payloadBody(['likes' => 1, $field => $valid]))->details)->toBe([$field => $valid]);
+})->with([
+    'negative count' => ['posts_count', -1, 0],
+    'string count' => ['subscribers_count', '5', 5],
+    'negative price' => ['subscribe_price', -1, 9.99],
+    'script url' => ['avatar_url', 'javascript:alert(1)', 'https://cdn.invalid/a.jpg'],
+    'long text' => ['about', str_repeat('a', 5001), ''],
+    'string flag' => ['is_verified', 'yes', false],
+    'bad date' => ['joined_at', 'not a date', '2021-01-01T00:00:00Z'],
+    'null text' => ['location', null, 'Synthetic City'],
+]);

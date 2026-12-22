@@ -19,6 +19,7 @@ use Laravel\Scout\Searchable;
  * @property int $account_id
  * @property string $username
  * @property string|null $display_name
+ * @property array<string, bool|float|int|string>|null $details
  * @property int|null $likes
  * @property int|null $revision
  * @property CarbonImmutable|null $last_attempted_at
@@ -42,6 +43,7 @@ use Laravel\Scout\Searchable;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereAccountId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereConsecutiveFailures($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereDetails($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereDisplayName($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereId($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Profile whereLastAttemptedAt($value)
@@ -99,6 +101,7 @@ final class Profile extends Model
     protected function casts(): array
     {
         return [
+            'details' => 'array',
             'likes' => 'integer',
             'revision' => 'integer',
             'consecutive_failures' => 'integer',

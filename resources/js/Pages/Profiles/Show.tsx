@@ -17,7 +17,11 @@ import {
     th,
     thNum,
 } from "../../Components/Ledger";
-import type { Attempt, ProfileDetail } from "../../types/fansapi";
+import type {
+    Attempt,
+    ProfileDetail,
+    ProfileDetails,
+} from "../../types/fansapi";
 
 interface Props {
     profile: ProfileDetail;
@@ -39,7 +43,50 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
+function detailRows(details: ProfileDetails): [string, ReactNode][] {
+    const count = (value?: number) => value?.toLocaleString("en-US");
+    const link = (url?: string) =>
+        url && (
+            <a href={url} rel="noreferrer" className="break-all underline">
+                {url}
+            </a>
+        );
+    const rows: [string, ReactNode][] = [
+        ["About", details.about],
+        ["OnlyFans ID", details.id],
+        [
+            "Verified",
+            details.is_verified === undefined
+                ? undefined
+                : details.is_verified
+                  ? "Yes"
+                  : "No",
+        ],
+        ["Joined", details.joined_at?.slice(0, 10)],
+        ["Posts", count(details.posts_count)],
+        ["Photos", count(details.photos_count)],
+        ["Videos", count(details.videos_count)],
+        ["Subscribers", count(details.subscribers_count)],
+        [
+            "Price",
+            details.subscribe_price === undefined
+                ? undefined
+                : details.subscribe_price === 0
+                  ? "Free"
+                  : `$${details.subscribe_price}`,
+        ],
+        ["Location", details.location],
+        ["Website", details.website],
+        ["Avatar", link(details.avatar_url)],
+        ["Header", link(details.header_url)],
+    ];
+
+    return rows.filter(([, value]) => value !== undefined && value !== "");
+}
+
 export default function Show({ profile, attempts }: Props) {
+    const details = detailRows(profile.details);
+
     return (
         <LedgerShell
             title={
@@ -118,6 +165,26 @@ export default function Show({ profile, attempts }: Props) {
                     </dd>
                 </div>
             </dl>
+
+            <div className="card mb-6 px-5 py-4">
+                <h2 className="mb-3 font-semibold">Profile</h2>
+                {details.length === 0 ? (
+                    <p className="text-sm text-ink-soft">
+                        Filled by the first successful refresh.
+                    </p>
+                ) : (
+                    <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                        {details.map(([label, value]) => (
+                            <div key={label}>
+                                <dt className="text-ink-soft">{label}</dt>
+                                <dd className="font-semibold whitespace-pre-line">
+                                    {value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
+            </div>
 
             <Card
                 title="Attempts"

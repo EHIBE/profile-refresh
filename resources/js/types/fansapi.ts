@@ -30,6 +30,23 @@ export interface ProfileDetail extends ProfileListItem {
     last_failed_at: string | null;
     last_failure_code: string | null;
     consecutive_failures: number;
+    details: ProfileDetails;
+}
+
+export interface ProfileDetails {
+    id?: number;
+    about?: string;
+    avatar_url?: string;
+    header_url?: string;
+    posts_count?: number;
+    photos_count?: number;
+    videos_count?: number;
+    subscribers_count?: number;
+    subscribe_price?: number;
+    is_verified?: boolean;
+    joined_at?: string;
+    website?: string;
+    location?: string;
 }
 
 export interface Attempt {

@@ -16,8 +16,28 @@ final readonly class ParseProfilePayloadEngine
 
     private const int DISPLAY_NAME_MAX_LENGTH = 255;
 
+    private const int TEXT_MAX_LENGTH = 5000;
+
+    private const int URL_MAX_LENGTH = 2048;
+
+    private const array DETAIL_KINDS = [
+        'id' => 'count',
+        'about' => 'text',
+        'avatar_url' => 'url',
+        'header_url' => 'url',
+        'posts_count' => 'count',
+        'photos_count' => 'count',
+        'videos_count' => 'count',
+        'subscribers_count' => 'count',
+        'subscribe_price' => 'price',
+        'is_verified' => 'flag',
+        'joined_at' => 'date',
+        'website' => 'text',
+        'location' => 'text',
+    ];
+
     /**
-     * Decode one 2xx body once and keep only username, display name, likes and revision.
+     * Decode one 2xx body once and keep only the allowlisted profile fields.
      */
     public function execute(ParsePayloadInput $input): ParsedPayloadData
     {
@@ -55,7 +75,38 @@ final readonly class ParseProfilePayloadEngine
             is_int($likes) ? $likes : null,
             is_int($revision) ? $revision : null,
             null,
+            self::details([...$top, ...$profile]),
         );
+    }
+
+    /**
+     * Keep each allowlisted optional field that has a valid value. A missing or invalid one is left out, so it never erases stored data.
+     *
+     * @param  array<array-key, mixed>  $source
+     * @return array<string, bool|float|int|string>
+     */
+    private static function details(array $source): array
+    {
+        $details = [];
+
+        foreach (self::DETAIL_KINDS as $field => $kind) {
+            $value = $source[$field] ?? null;
+            $kept = match (true) {
+                $kind === 'count' && is_int($value) && $value >= 0 => $value,
+                $kind === 'price' && (is_int($value) || is_float($value)) && $value >= 0 => $value,
+                $kind === 'flag' && is_bool($value) => $value,
+                $kind === 'url' && is_string($value) && str_starts_with($value, 'https://') && strlen($value) <= self::URL_MAX_LENGTH => $value,
+                $kind === 'date' && is_string($value) && strtotime($value) !== false => $value,
+                $kind === 'text' && is_string($value) && mb_strlen($value) <= self::TEXT_MAX_LENGTH => $value,
+                default => null,
+            };
+
+            if ($kept !== null) {
+                $details[$field] = $kept;
+            }
+        }
+
+        return $details;
     }
 
     /**

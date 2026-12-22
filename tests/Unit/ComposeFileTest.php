@@ -36,3 +36,7 @@ it('serves the app with the container environment instead of the host .env', fun
     expect(data_get($compose, ['services', 'laravel.test', 'environment', 'SUPERVISOR_PHP_COMMAND']))->toBeString()->toContain('--no-reload')
         ->and(data_get($compose, ['services', 'laravel.test', 'environment', 'DB_PORT']))->toBe(3306);
 });
+
+it('builds the frontend without downloading fonts', function (): void {
+    expect(file_get_contents(dirname(__DIR__, 2).'/vite.config.js'))->not->toContain('laravel-vite-plugin/fonts');
+});

@@ -25,12 +25,12 @@ flowchart LR
 | Profiles left with wrong likes    | 50          | 0             |
 
 - The live madison420ivy profile was fetched and stored on 2026-12-22, with the worker peaking at 44.5 MB of memory.
-- 450 tests pass inside Docker.
+- 452 tests pass inside Docker.
 - What I could not prove is under [Limits](#limits).
 
 ## Start it
 
-You only need Docker Desktop, about 4 GB of free disk space, and ports 80 and 3306 free.
+You only need Docker Desktop, about 4 GB of free disk space, and ports 80 and 3306 free. If you have no `unzip` command, extract the zip in your file manager and open a terminal in that folder.
 
 ```sh
 unzip DerickXerxes_Maquilang.zip
@@ -70,7 +70,7 @@ Run every test:
 docker compose exec laravel.test php artisan test --compact --parallel
 ```
 
-My last run on 2026-12-22: **450 passed, 0 failed**. The tests cover both response formats, failed requests, duplicate jobs, an old response arriving last, and a replay after the database write.
+My last run on 2026-12-22: **452 passed, 0 failed**. The tests cover both response formats, failed requests, duplicate jobs, an old response arriving last, and a replay after the database write.
 
 ## What went wrong
 
@@ -170,10 +170,10 @@ This does not prove what happens if Redis itself fails or server clocks disagree
 
 ## Find a failed profile in the logs
 
-Every line has the profile, account, job, attempt and outcome. Secrets are removed. For profile 1:
+Every line has the profile, account, job, attempt and outcome. Secrets are removed. For profile 1, leaving out lines written by the tests:
 
 ```sh
-docker compose exec laravel.test grep '"profile_id":1,' storage/logs/refresh.log
+docker compose exec laravel.test grep "profile_id.:1,.*channel.:.local" storage/logs/refresh.log
 ```
 
 Copy a `job_uuid` from the result and search for it to follow one job through its retries.

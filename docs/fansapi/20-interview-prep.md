@@ -21,8 +21,8 @@
 Target under two minutes. Stack already up with docker compose up -d before the call.
 
 ```sh
-docker compose exec laravel.test php artisan test --compact --group=legacy --filter='stores zero for the new format'
-docker compose exec laravel.test php artisan test --compact app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php --filter='applies the new format'
+docker compose exec laravel.test php artisan test --compact --group=legacy --filter="stores zero for the new format"
+docker compose exec laravel.test php artisan test --compact app/Features/Profiles/Tests/Feature/Actions/RefreshProfileActionTest.php --filter="applies the new format"
 ```
 
 - First command: green. The assertions read likes 0, the handler reported success, the job completed, and the attempt row says corrupted. That is the bug, pinned.

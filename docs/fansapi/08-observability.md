@@ -77,13 +77,13 @@ Example: madison420ivy, profile id 1, through a 429, a 500 and a recovery.
 2. Read every log line for it in order.
 
    ```sh
-   docker compose exec laravel.test grep '"profile_id":1,' storage/logs/refresh.log
+   docker compose exec laravel.test grep "profile_id.:1,.*channel.:.local" storage/logs/refresh.log
    ```
 
 3. Narrow to failures and releases.
 
    ```sh
-   docker compose exec laravel.test grep '"profile_id":1,' storage/logs/refresh.log | grep -E 'refresh\.(released|failed|alert|cooldown_set)'
+   docker compose exec laravel.test grep "profile_id.:1,.*channel.:.local" storage/logs/refresh.log | grep -E 'refresh\.(released|failed|alert|cooldown_set)'
    ```
 
 4. Follow one job across releases.

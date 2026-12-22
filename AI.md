@@ -27,7 +27,7 @@ flowchart LR
 
 **By tools**
 
-- 450 tests, including browser tests on desktop and mobile sizes.
+- 452 tests, including browser tests on desktop and mobile sizes.
 - Static analysis at its strictest level, code style, and known security problems in the packages.
 - Queue timeouts against the rules in the Laravel and Horizon docs.
 
@@ -50,6 +50,7 @@ The most important one: **the AI's first version stored only the name, likes and
 | Trust the README test command, since tests passed outside Docker | Inside Docker it pointed at the demo database, and the command for the bug found no tests    | Both fixed, then run from a clean unzip                       |
 | Blame failed cache reads on old local settings            | Redis returns numbers as text and the code rejected them, so account pauses were ignored            | Fixed the reads and added tests                               |
 | Save the raw start of a bad response for debugging        | Broken characters made the database reject it and undid the whole refresh                           | Clean the text before saving                                  |
+| Trust the README because every command had passed once | Running the tests before the first refresh left log files Horizon could not write, so refresh jobs failed | The containers now set the log file owner at startup |
 | Restart only Horizon after changing to live mode          | The scheduler kept its old settings and sent 28 extra live requests for made-up profiles            | The README now restarts everything                            |
 
 ## What is not proven

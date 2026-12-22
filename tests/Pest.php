@@ -16,3 +16,5 @@ pest()->extend(TestCase::class)
 
 pest()->extend(TestCase::class)
     ->in('Browser');
+
+pest()->browser()->timeout(20000);

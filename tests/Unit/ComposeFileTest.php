@@ -47,3 +47,7 @@ it('keeps installed packages off the slow host bind mount', function (string $vo
     expect(data_get($compose, 'services.init.volumes'))->toContain($volume)
         ->and(data_get($compose, ['services', 'laravel.test', 'volumes']))->toContain($volume);
 })->with(['sail-node-modules:/var/www/html/node_modules', 'sail-vendor:/var/www/html/vendor']);
+
+it('hands the log files to the worker user before a root command can create them', function (string $log): void {
+    expect(file_get_contents(dirname(__DIR__, 2).'/docker/8.5/start-container'))->toMatch('#^chown sail .*/storage/logs/'.preg_quote($log, '#').'#m');
+})->with(['laravel.log', 'refresh.log']);

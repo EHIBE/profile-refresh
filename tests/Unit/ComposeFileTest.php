@@ -29,3 +29,10 @@ it('sends every container job to the redis queue horizon works', function (strin
 
     expect(data_get($compose, ['services', $service, 'environment', 'QUEUE_CONNECTION']))->toBe('redis');
 })->with(['init', 'laravel.test', 'horizon', 'scheduler']);
+
+it('serves the app with the container environment instead of the host .env', function (): void {
+    $compose = Arr::wrap(Yaml::parseFile(dirname(__DIR__, 2).'/compose.yaml'));
+
+    expect(data_get($compose, ['services', 'laravel.test', 'environment', 'SUPERVISOR_PHP_COMMAND']))->toBeString()->toContain('--no-reload')
+        ->and(data_get($compose, ['services', 'laravel.test', 'environment', 'DB_PORT']))->toBe(3306);
+});
